@@ -151,6 +151,21 @@ async function describe(
         label: str(row.name),
         subject: null,
       };
+    case 'Product':
+      return {
+        organizationId: orgId,
+        projectId: null,
+        label: `${str(row.key) ?? ''} ${str(row.name) ?? ''}`.trim(),
+        subject: null,
+      };
+    case 'ProductResearch':
+      // Org-level, like Product itself — its history hangs off the product it belongs to.
+      return {
+        organizationId: orgId,
+        projectId: null,
+        label: null,
+        subject: { type: 'Product', id: String(row.productId) },
+      };
     case 'ProjectCharter':
     case 'ProjectScope':
       return {

@@ -14,6 +14,8 @@ export * from './hooks/gamification';
 export * from './hooks/ai';
 export * from './hooks/integrations';
 export * from './hooks/charter';
+export * from './hooks/products';
+export * from './hooks/product-research';
 export * from './hooks/scope';
 export * from './hooks/privacy';
 export * from './hooks/notifications';

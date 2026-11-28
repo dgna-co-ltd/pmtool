@@ -150,6 +150,8 @@ export class PrivacyService {
       deliverables,
       dictionary,
       artifacts,
+      products,
+      productResearch,
       activity,
     ] = await Promise.all([
       db.organization.findUniqueOrThrow({ where: { id: organizationId } }),
@@ -180,6 +182,8 @@ export class PrivacyService {
       db.deliverable.findMany({ where }),
       db.wbsDictionaryEntry.findMany({ where }),
       db.artifact.findMany({ where }),
+      db.product.findMany({ where }),
+      db.productResearch.findMany({ where }),
       db.activityLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -222,6 +226,8 @@ export class PrivacyService {
       deliverables,
       wbsDictionary: dictionary,
       artifacts,
+      products,
+      productResearch,
       activity,
     };
   }

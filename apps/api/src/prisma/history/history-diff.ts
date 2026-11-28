@@ -87,6 +87,18 @@ export const AUDITED: Record<string, AuditModel> = {
   },
   Sprint: { type: 'Sprint', ignore: ['outcome'], bulky: ['reviewNotes'] },
   Artifact: { type: 'Artifact', bulky: ['htmlContent'] },
+  Product: { type: 'Product' },
+  ProductResearch: {
+    type: 'ProductResearch',
+    bulky: [
+      'background',
+      'researchFindings',
+      'proposedSolution',
+      'alternativesConsidered',
+      'assumptions',
+      'constraints',
+    ],
+  },
 };
 
 const MAX_TEXT = 300;

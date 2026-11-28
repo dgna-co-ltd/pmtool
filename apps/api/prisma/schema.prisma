@@ -21,19 +21,19 @@ enum OrganizationStatus {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  email          String   @unique
-  passwordHash   String
-  fullName       String
-  avatarUrl      String?
-  locale         String   @default("vi")
-  themePref      String   @default("system")
-  mascotCharacter String  @default("fox")
+  id                      String    @id @default(cuid())
+  email                   String    @unique
+  passwordHash            String
+  fullName                String
+  avatarUrl               String?
+  locale                  String    @default("vi")
+  themePref               String    @default("system")
+  mascotCharacter         String    @default("fox")
   // Set once the user proves they own the address (link in the verification email).
-  emailVerifiedAt DateTime?
+  emailVerifiedAt         DateTime?
   // False for accounts created through Google sign-in: their stored password is random and unknown to them.
-  hasPassword     Boolean  @default(true)
-  telegramChatId String?  @unique
+  hasPassword             Boolean   @default(true)
+  telegramChatId          String?   @unique
   // Daily task-status digest via Telegram — distinct from the due-date
   // sweep (Task.telegramReminderSentAt). Enabled by default so anyone who
   // links Telegram gets it unless they opt out; hour is plain VN local
@@ -43,36 +43,39 @@ model User {
   dailyDigestLastSentDate DateTime? @db.Date
   // Updated (throttled, at most once every ~30s) on any authenticated request — powers "online now" in an org's
   // member list. Not tenant-scoped: presence is a property of the account, not of any one organization.
-  lastActiveAt   DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  lastActiveAt            DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
-  memberships           Membership[]
-  refreshTokens         RefreshToken[]
-  authTokens            AuthToken[]
-  notifications         Notification[]         @relation("NotificationRecipient")
-  projectMembers        ProjectMember[]
-  taskAssignments       TaskAssignee[]
-  comments              Comment[]
-  ownedRiskIssues       RiskIssue[]
-  activityLogs          ActivityLog[]
-  userScores            UserScore[]
-  userBadges            UserBadge[]
-  userQuestProgress     UserQuestProgress[]
-  ownedDeliverables     Deliverable[]      @relation("DeliverableOwner")
-  reviewedDeliverables  Deliverable[]      @relation("DeliverableReviewer")
-  telegramLinkCodes     TelegramLinkCode[]
-  managedCharters       ProjectCharter[]   @relation("CharterProjectManager")
-  approvedCharters      ProjectCharter[]   @relation("CharterApprover")
-  approvedScopes        ProjectScope[]     @relation("ScopeApprover")
-  stakeholderProfiles   Stakeholder[]
-  ownedProjectDocuments ProjectDocument[]
-  feedback              AppFeedback[]
-  joinRequestsMade      OrgJoinRequest[] @relation("JoinRequestUser")
-  joinRequestsDecided   OrgJoinRequest[] @relation("JoinRequestDecider")
-  loginEvents           LoginEvent[]
+  memberships             Membership[]
+  refreshTokens           RefreshToken[]
+  authTokens              AuthToken[]
+  notifications           Notification[]      @relation("NotificationRecipient")
+  projectMembers          ProjectMember[]
+  taskAssignments         TaskAssignee[]
+  comments                Comment[]
+  ownedRiskIssues         RiskIssue[]
+  activityLogs            ActivityLog[]
+  userScores              UserScore[]
+  userBadges              UserBadge[]
+  userQuestProgress       UserQuestProgress[]
+  ownedDeliverables       Deliverable[]       @relation("DeliverableOwner")
+  reviewedDeliverables    Deliverable[]       @relation("DeliverableReviewer")
+  telegramLinkCodes       TelegramLinkCode[]
+  managedCharters         ProjectCharter[]    @relation("CharterProjectManager")
+  approvedCharters        ProjectCharter[]    @relation("CharterApprover")
+  approvedScopes          ProjectScope[]      @relation("ScopeApprover")
+  ownedProductResearch    ProductResearch[]   @relation("ProductResearchOwner")
+  approvedProductResearch ProductResearch[]   @relation("ProductResearchApprover")
+  stakeholderProfiles     Stakeholder[]
+  ownedProjectDocuments   ProjectDocument[]
+  feedback                AppFeedback[]
+  joinRequestsMade        OrgJoinRequest[]    @relation("JoinRequestUser")
+  joinRequestsDecided     OrgJoinRequest[]    @relation("JoinRequestDecider")
+  loginEvents             LoginEvent[]
 
   historyActed EntityHistory[] @relation("HistoryActor")
+
   @@map("users")
 }
 
@@ -84,35 +87,37 @@ model Organization {
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
-  memberships      Membership[]
-  invites          MembershipInvite[]
-  joinRequests     OrgJoinRequest[]
-  projects         Project[]
-  projectMembers   ProjectMember[]
-  tasks            Task[]
-  taskAssignees    TaskAssignee[]
-  taskDependencies TaskDependency[]
-  boardColumns     BoardColumn[]
-  comments         Comment[]
-  riskIssues       RiskIssue[]
-  activityLogs     ActivityLog[]
-  userScores       UserScore[]
-  userBadges       UserBadge[]
+  memberships       Membership[]
+  invites           MembershipInvite[]
+  joinRequests      OrgJoinRequest[]
+  projects          Project[]
+  projectMembers    ProjectMember[]
+  products          Product[]
+  productResearch   ProductResearch[]
+  tasks             Task[]
+  taskAssignees     TaskAssignee[]
+  taskDependencies  TaskDependency[]
+  boardColumns      BoardColumn[]
+  comments          Comment[]
+  riskIssues        RiskIssue[]
+  activityLogs      ActivityLog[]
+  userScores        UserScore[]
+  userBadges        UserBadge[]
   userQuestProgress UserQuestProgress[]
-  deliverables     Deliverable[]
-  projectCharters  ProjectCharter[]
-  projectScopes    ProjectScope[]
-  wbsDictionary    WbsDictionaryEntry[]
-  aiUsage          AiUsageDaily[]
-  sprints          Sprint[]
-  notifications    Notification[]
-  dailySnapshots   ProjectDailySnapshot[]
-  sprintSnapshots  SprintDailySnapshot[]
-  entityHistory    EntityHistory[]
-  stakeholders     Stakeholder[]
-  projectDocuments ProjectDocument[]
-  artifacts        Artifact[]
-  feedback         AppFeedback[]
+  deliverables      Deliverable[]
+  projectCharters   ProjectCharter[]
+  projectScopes     ProjectScope[]
+  wbsDictionary     WbsDictionaryEntry[]
+  aiUsage           AiUsageDaily[]
+  sprints           Sprint[]
+  notifications     Notification[]
+  dailySnapshots    ProjectDailySnapshot[]
+  sprintSnapshots   SprintDailySnapshot[]
+  entityHistory     EntityHistory[]
+  stakeholders      Stakeholder[]
+  projectDocuments  ProjectDocument[]
+  artifacts         Artifact[]
+  feedback          AppFeedback[]
 
   @@map("organizations")
 }
@@ -225,39 +230,102 @@ enum ProjectStatus {
 }
 
 model Project {
-  id             String        @id @default(cuid())
+  id             String         @id @default(cuid())
   organizationId String
   key            String // short project code, e.g. "PMT" — used in task human keys "PMT-123"
   name           String
   description    String?
-  status         ProjectStatus @default(PLANNING)
+  status         ProjectStatus  @default(PLANNING)
   startDate      DateTime?
   targetEndDate  DateTime?
-  taskSequence   Int           @default(0) // monotonically incremented to mint Task.humanKey
-  sprintsEnabled Boolean       @default(false) // Scrum-style sprints for this project (a layer over the same tasks)
-  isPrivate      Boolean       @default(false) // visible only to org OWNER/ADMIN and project members
+  taskSequence   Int            @default(0) // monotonically incremented to mint Task.humanKey
+  sprintsEnabled Boolean        @default(false) // Scrum-style sprints for this project (a layer over the same tasks)
+  isPrivate      Boolean        @default(false) // visible only to org OWNER/ADMIN and project members
   estimationUnit EstimationUnit @default(POINTS) // what a sprint's load is measured in
+  productId      String? // set when this project was spawned to implement a Product/Service's approved research/design
+  createdById    String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product        Product?               @relation(fields: [productId], references: [id], onDelete: SetNull)
+  members        ProjectMember[]
+  dailySnapshots ProjectDailySnapshot[]
+  tasks          Task[]
+  boardColumns   BoardColumn[]
+  risks          RiskIssue[]
+  charter        ProjectCharter?
+  scope          ProjectScope?
+  stakeholders   Stakeholder[]
+  documents      ProjectDocument[]
+  artifacts      Artifact[]
+  deliverables   Deliverable[]
+  sprints        Sprint[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@index([productId])
+  @@map("projects")
+}
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// A product or service offered by the organization, independent of any one Project — the research
+/// and design work happens here (see ProductResearch) before any Project is spawned to implement it.
+model Product {
+  id             String        @id @default(cuid())
+  organizationId String
+  key            String // short code, e.g. "CRM" — same convention as Project.key, but its own namespace
+  name           String
+  description    String?
+  status         ProductStatus @default(ACTIVE)
   createdById    String
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  members      ProjectMember[]
-  dailySnapshots ProjectDailySnapshot[]
-  tasks        Task[]
-  boardColumns BoardColumn[]
-  risks        RiskIssue[]
-  charter      ProjectCharter?
-  scope        ProjectScope?
-  stakeholders Stakeholder[]
-  documents    ProjectDocument[]
-  artifacts    Artifact[]
-  deliverables Deliverable[]
-  sprints      Sprint[]
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  research     ProductResearch?
+  projects     Project[]
 
   @@unique([organizationId, key])
   @@index([organizationId])
-  @@map("projects")
+  @@map("products")
+}
+
+/// One per product — the research findings and proposed design, gated the same way as ProjectCharter:
+/// editing an already-APPROVED doc via upsert reverts status to DRAFT and clears approvedById/approvedAt.
+/// A Project can only be spawned from a Product once this is APPROVED.
+model ProductResearch {
+  id                     String        @id @default(cuid())
+  organizationId         String
+  productId              String        @unique
+  background             Json? // problem / context — toRichText(), same shape as Task.description
+  researchFindings       Json? // market / user research results
+  proposedSolution       Json? // the recommended design/approach
+  alternativesConsidered Json? // other options evaluated and why they weren't chosen
+  timelineSummary        String? // plain text — no live Milestone entity yet
+  budgetSummary          String? // plain text — no Cost/EVM model yet
+  assumptions            Json?
+  constraints            Json?
+  sponsorName            String?
+  productOwnerId         String?
+  status                 CharterStatus @default(DRAFT)
+  approvedById           String?
+  approvedAt             DateTime?
+  createdById            String
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productOwner User?        @relation("ProductResearchOwner", fields: [productOwnerId], references: [id])
+  approvedBy   User?        @relation("ProductResearchApprover", fields: [approvedById], references: [id])
+
+  @@index([organizationId])
+  @@map("product_research")
 }
 
 model ProjectMember {
@@ -320,12 +388,12 @@ model Task {
   completedAt            DateTime? // when it last became DONE; cleared if it is reopened
   sprintAddedAt          DateTime? // when it joined its current sprint; work added after the sprint started is scope added
 
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  parent       Task?          @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: Cascade)
-  subtasks     Task[]         @relation("TaskHierarchy")
-  boardColumn  BoardColumn?   @relation(fields: [boardColumnId], references: [id])
-  sprint       Sprint?        @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent       Task?               @relation("TaskHierarchy", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks     Task[]              @relation("TaskHierarchy")
+  boardColumn  BoardColumn?        @relation(fields: [boardColumnId], references: [id])
+  sprint       Sprint?             @relation(fields: [sprintId], references: [id], onDelete: SetNull)
   assignees    TaskAssignee[]
   comments     Comment[]
   deliverables Deliverable[]
@@ -366,7 +434,7 @@ model TaskAssignee {
   taskId         String
   userId         String
   role           TaskAssigneeRole @default(SUPPORT)
-  assignedAt     DateTime @default(now())
+  assignedAt     DateTime         @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   task         Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
@@ -917,31 +985,32 @@ enum SprintStatus {
 /// A time-boxed iteration. Tasks join a sprint through Task.sprintId; at most one
 /// sprint per project is ACTIVE (enforced by a partial unique index in the migration).
 model Sprint {
-  id              String       @id @default(cuid())
-  organizationId  String
-  projectId       String
-  name            String
-  goal            String?
-  startDate       DateTime
-  endDate         DateTime
-  status          SprintStatus @default(PLANNED)
+  id             String       @id @default(cuid())
+  organizationId String
+  projectId      String
+  name           String
+  goal           String?
+  startDate      DateTime
+  endDate        DateTime
+  status         SprintStatus @default(PLANNED)
   /// Load committed when the sprint started / delivered when it closed (in the project's unit).
-  committedLoad   Float?
-  completedLoad   Float?
-  startedAt       DateTime?
-  closedAt        DateTime?
-  reviewNotes String? // the team's notes from the sprint review
-  goalResult  String? // MET | PARTIAL | MISSED, set at the review
-  outcome     Json? // what the sprint contained when it closed (frozen: unfinished work moves away)
-  createdById     String
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  committedLoad  Float?
+  completedLoad  Float?
+  startedAt      DateTime?
+  closedAt       DateTime?
+  reviewNotes    String? // the team's notes from the sprint review
+  goalResult     String? // MET | PARTIAL | MISSED, set at the review
+  outcome        Json? // what the sprint contained when it closed (frozen: unfinished work moves away)
+  createdById    String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   tasks        Task[]
 
   dailySnapshots SprintDailySnapshot[]
+
   @@index([organizationId])
   @@index([projectId, status])
   @@map("sprints")

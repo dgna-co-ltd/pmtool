@@ -35,6 +35,8 @@ const TENANT_SCOPED_MODELS = new Set([
   'Artifact',
   'EntityHistory',
   'OrgJoinRequest',
+  'Product',
+  'ProductResearch',
 ]);
 
 const FILTERABLE_READ_OPS = new Set([

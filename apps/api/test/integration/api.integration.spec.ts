@@ -1861,7 +1861,10 @@ describe('Change password', () => {
     await http()
       .post(`${API_PREFIX}/auth/change-password`)
       .set(asUser(user))
-      .send({ currentPassword: 'WrongPassword1', newPassword: 'BrandNewPass456' })
+      .send({
+        currentPassword: 'WrongPassword1',
+        newPassword: 'BrandNewPass456',
+      })
       .expect(400);
 
     await http()
@@ -5502,5 +5505,233 @@ describe('Character auto-assignment on joining an organization', () => {
       .expect(200);
 
     expect(await meCharacter(invitee.accessToken)).toBe('panda');
+  });
+});
+
+describe('Products', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('only OWNER/ADMIN/PM can create a product, a MEMBER can read it, and the key must be unique in the org', async () => {
+    const owner = await registerUser('Product Owner');
+    const org = await createOrg(owner.accessToken, 'Product Org');
+    const member = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Product Member',
+    );
+    const base = `${API_PREFIX}/organizations/${org.slug}/products`;
+
+    await http()
+      .post(base)
+      .set(asUser(member))
+      .send({ key: 'CRM', name: 'CRM Suite' })
+      .expect(403);
+
+    const created = await http()
+      .post(base)
+      .set(asUser(owner))
+      .send({ key: 'CRM', name: 'CRM Suite' })
+      .expect(201);
+    expect(created.body.data.status).toBe('ACTIVE');
+
+    await http()
+      .post(base)
+      .set(asUser(owner))
+      .send({ key: 'CRM', name: 'Duplicate key' })
+      .expect(409);
+
+    const read = await http()
+      .get(`${base}/CRM`)
+      .set(asUser(member))
+      .expect(200);
+    expect(read.body.data.name).toBe('CRM Suite');
+
+    const list = await http().get(base).set(asUser(member)).expect(200);
+    expect(list.body.data.map((p: { key: string }) => p.key)).toContain('CRM');
+  });
+});
+
+describe('Product research & spawning a project', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  async function createProduct(
+    accessToken: string,
+    orgSlug: string,
+    key: string,
+  ): Promise<{ key: string }> {
+    const res = await http()
+      .post(`${API_PREFIX}/organizations/${orgSlug}/products`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ key, name: `${key} Product` })
+      .expect(201);
+    return res.body.data;
+  }
+
+  it('gates editing/approving by role, reverts to DRAFT on edit-after-approve, and blocks spawning a project until approved', async () => {
+    const owner = await registerUser('Research Owner');
+    const org = await createOrg(owner.accessToken, 'Research Org');
+    const product = await createProduct(owner.accessToken, org.slug, 'NPD');
+    const pm = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'PM',
+      'Research PM',
+    );
+    const member = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Research Member',
+    );
+
+    const base = `${API_PREFIX}/organizations/${org.slug}/products/${product.key}`;
+
+    const empty = await http()
+      .get(`${base}/research`)
+      .set(asUser(owner))
+      .expect(200);
+    expect(empty.body.data).toBeNull();
+
+    // MEMBER cannot edit the research/design doc.
+    await http()
+      .put(`${base}/research`)
+      .set(asUser(member))
+      .send({ background: 'Should be forbidden' })
+      .expect(403);
+
+    // PM can save it (edit-level role).
+    const saved = await http()
+      .put(`${base}/research`)
+      .set(asUser(pm))
+      .send({
+        background: 'Khảo sát nhu cầu khách hàng',
+        proposedSolution: 'Nền tảng SaaS mới',
+      })
+      .expect(200);
+    expect(saved.body.data.status).toBe('DRAFT');
+
+    // PM cannot approve (sponsor-only).
+    await http().post(`${base}/research/approve`).set(asUser(pm)).expect(403);
+
+    // Spawning a project is blocked while the doc is still DRAFT.
+    await http()
+      .post(`${base}/spawn-project`)
+      .set(asUser(owner))
+      .send({ key: 'NPDAPP', name: 'NPD App' })
+      .expect(400);
+
+    // OWNER approves it.
+    const approved = await http()
+      .post(`${base}/research/approve`)
+      .set(asUser(owner))
+      .expect(201);
+    expect(approved.body.data.status).toBe('APPROVED');
+
+    // Editing the approved doc reverts it to DRAFT again.
+    const edited = await http()
+      .put(`${base}/research`)
+      .set(asUser(pm))
+      .send({ background: 'Phạm vi đã thay đổi' })
+      .expect(200);
+    expect(edited.body.data.status).toBe('DRAFT');
+    expect(edited.body.data.approvedById).toBeNull();
+
+    // Re-approve, then spawn a project successfully.
+    await http()
+      .post(`${base}/research/approve`)
+      .set(asUser(owner))
+      .expect(201);
+    const spawned = await http()
+      .post(`${base}/spawn-project`)
+      .set(asUser(owner))
+      .send({ key: 'NPDAPP', name: 'NPD App' })
+      .expect(201);
+    expect(spawned.body.data.key).toBe('NPDAPP');
+    expect(spawned.body.data.productId).toBeTruthy();
+
+    // The new project shows up under the product's spawned-projects list.
+    const projects = await http()
+      .get(`${base}/projects`)
+      .set(asUser(owner))
+      .expect(200);
+    expect(projects.body.data).toHaveLength(1);
+    expect(projects.body.data[0].key).toBe('NPDAPP');
+
+    // And it's a real, independently usable project.
+    const fetched = await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/projects/NPDAPP`)
+      .set(asUser(owner))
+      .expect(200);
+    expect(fetched.body.data.productId).toBe(spawned.body.data.productId);
+  });
+});
+
+describe('Products across organizations and in the audit trail', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('keeps products tenant-isolated and records product + research changes in the org audit trail', async () => {
+    const owner = await registerUser('Iso Product Owner');
+    const org = await createOrg(owner.accessToken, 'Iso Product Org');
+    const base = `${API_PREFIX}/organizations/${org.slug}/products`;
+    await http()
+      .post(base)
+      .set(asUser(owner))
+      .send({ key: 'ISO', name: 'Isolated Product' })
+      .expect(201);
+    await http()
+      .put(`${base}/ISO/research`)
+      .set(asUser(owner))
+      .send({ background: 'Nội bộ' })
+      .expect(200);
+
+    // An owner of another org sees nothing of it — not through their own org's URL, nor through ours.
+    const stranger = await registerUser('Iso Product Stranger');
+    const strangerOrg = await createOrg(
+      stranger.accessToken,
+      'Iso Product Stranger Org',
+    );
+    const theirBase = `${API_PREFIX}/organizations/${strangerOrg.slug}/products`;
+    const theirList = await http()
+      .get(theirBase)
+      .set(asUser(stranger))
+      .expect(200);
+    expect(theirList.body.data).toHaveLength(0);
+    await http().get(`${theirBase}/ISO`).set(asUser(stranger)).expect(404);
+    await http()
+      .get(`${theirBase}/ISO/research`)
+      .set(asUser(stranger))
+      .expect(404);
+    await http().get(`${base}/ISO`).set(asUser(stranger)).expect(403);
+
+    // Both the product and its research doc leave a trail at the org level.
+    const items = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/audit`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data.items as {
+      entityType: string;
+      label: string | null;
+      projectKey: string | null;
+    }[];
+    expect(
+      items.some(
+        (i) =>
+          i.entityType === 'Product' &&
+          i.label === 'ISO Isolated Product' &&
+          i.projectKey === null,
+      ),
+    ).toBe(true);
+    expect(items.some((i) => i.entityType === 'ProductResearch')).toBe(true);
   });
 });

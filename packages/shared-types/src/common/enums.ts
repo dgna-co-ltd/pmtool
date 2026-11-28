@@ -78,6 +78,9 @@ export type MascotCharacter = (typeof MASCOT_CHARACTERS)[number];
 export const PROJECT_STATUSES = ['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+export const PRODUCT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+
 export const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE', 'BLOCKED'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 

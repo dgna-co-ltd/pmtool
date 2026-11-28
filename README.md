@@ -78,6 +78,11 @@ infra/            docker-compose cho Postgres + Redis (dev)
 - **Gắn kết:** nhiệm vụ ngày/tuần, nhân vật đồng hành (mỗi nhân vật một người trong tổ chức, nhân vật đã bị chọn bị làm mờ)
 - **Phân quyền đã rà soát:** ma trận vai trò được kiểm chứng tự động; chặn Admin hạ/xoá Owner; chỉ chọn được người trong tổ chức làm người phụ trách/chủ sở hữu; bản ghi của dự án khác không truy cập được qua URL dự án này ([docs/kien-truc.md §2.4.1, §5](docs/kien-truc.md#241-ma-trận-phân-quyền-theo-vai-trò))
 
+**Sản phẩm/Dịch vụ (Product):**
+- Quản lý sản phẩm/dịch vụ của tổ chức **độc lập với dự án** (mã riêng, ví dụ `CRM`): mục **Sản phẩm** ở thanh bên, mỗi sản phẩm có tab Tổng quan / Nghiên cứu & Thiết kế / Dự án
+- **Văn bản Nghiên cứu & Thiết kế** (một bản mỗi sản phẩm): bối cảnh, kết quả nghiên cứu, phương án đề xuất, phương án khác đã xem xét, tiến độ/ngân sách tóm tắt, giả định, ràng buộc, nhà tài trợ, chủ sản phẩm. PM trở lên soạn, Owner/Admin phê duyệt; sửa sau khi duyệt tự quay về bản nháp (giống Điều lệ)
+- **Tạo dự án triển khai** từ sản phẩm chỉ khi văn bản đã được phê duyệt; dự án tạo ra là dự án bình thường, mang `productId` để truy ngược về sản phẩm
+
 **Hoàn thiện sản phẩm cho giai đoạn miễn phí:** giới hạn tốc độ + hạn mức AI/tổ chức, quên mật khẩu, xác minh email, email mời thành viên (SMTP tuỳ chọn) — xem [docs/gtm.md](docs/gtm.md#40-thứ-tự-thực-hiện-giai-đoạn-miễn-phí) cho thứ tự các hạng mục còn lại. Biến môi trường mới nằm trong `apps/api/.env.example` (mục *Free-tier abuse and cost controls* và SMTP).
 
 **Dữ liệu & quyền riêng tư:** xuất dữ liệu cá nhân và dữ liệu tổ chức (JSON), xoá tài khoản (ẩn danh hoá, giữ nội dung chung), chuyển quyền Owner, trang Điều khoản/Chính sách quyền riêng tư công khai. Web cần `NEXT_PUBLIC_OPERATOR_NAME` và `NEXT_PUBLIC_CONTACT_EMAIL` (xem `apps/web/.env.example`); nội dung pháp lý cần được tư vấn pháp lý rà soát trước khi mở đăng ký công khai.

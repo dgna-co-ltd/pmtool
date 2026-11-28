@@ -48,6 +48,7 @@ export const projectSchema = z.object({
   sprintsEnabled: z.boolean(),
   isPrivate: z.boolean(),
   estimationUnit: z.enum(ESTIMATION_UNITS),
+  productId: z.string().nullable(),
   createdById: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),

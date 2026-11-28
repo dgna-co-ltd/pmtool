@@ -237,7 +237,8 @@
     "expandSidebar": "Mở rộng",
     "myTasks": "Việc của tôi",
     "audit": "Nhật ký kiểm toán",
-    "feedback": "Góp ý"
+    "feedback": "Góp ý",
+    "products": "Sản phẩm/Dịch vụ"
   },
   "projects": {
     "list": {
@@ -567,7 +568,9 @@
       "ProjectCharter": "điều lệ dự án",
       "Stakeholder": "bên liên quan",
       "ProjectDocument": "tài liệu",
-      "Artifact": "artifact"
+      "Artifact": "artifact",
+      "Product": "sản phẩm/dịch vụ",
+      "ProductResearch": "nghiên cứu & thiết kế sản phẩm"
     },
     "action": {
       "created": "đã tạo",
@@ -897,6 +900,79 @@
     "sponsorName": "Nhà tài trợ (Sponsor)",
     "projectManager": "Quản lý dự án được chỉ định",
     "projectManagerNone": "Chưa chỉ định",
+    "save": "Lưu",
+    "approve": "Phê duyệt"
+  },
+  "products": {
+    "list": {
+      "title": "Sản phẩm/Dịch vụ",
+      "subtitle": "Danh mục sản phẩm và dịch vụ của tổ chức",
+      "create": "Tạo sản phẩm/dịch vụ",
+      "empty": "Chưa có sản phẩm/dịch vụ nào. Tạo mục đầu tiên để bắt đầu."
+    },
+    "create": {
+      "title": "Tạo sản phẩm/dịch vụ mới",
+      "key": "Mã",
+      "keyHint": "Chữ hoa và số, ví dụ: CRM — dùng làm mã định danh",
+      "name": "Tên sản phẩm/dịch vụ",
+      "description": "Mô tả",
+      "submit": "Tạo"
+    },
+    "status": {
+      "ACTIVE": "Đang hoạt động",
+      "ARCHIVED": "Lưu trữ"
+    },
+    "tabs": {
+      "overview": "Tổng quan",
+      "research": "Nghiên cứu & Thiết kế",
+      "projects": "Dự án triển khai"
+    },
+    "overview": {
+      "infoTitle": "Thông tin",
+      "descriptionEmpty": "Chưa có mô tả",
+      "researchStatusTitle": "Trạng thái nghiên cứu & thiết kế",
+      "noResearch": "Chưa soạn văn bản nghiên cứu & thiết kế",
+      "projectsTitle": "Dự án triển khai",
+      "projectsCount": "{count} dự án",
+      "viewResearch": "Xem nghiên cứu & thiết kế",
+      "viewProjects": "Xem dự án triển khai"
+    },
+    "projects": {
+      "title": "Dự án triển khai",
+      "subtitle": "Các dự án đã được tạo để triển khai sản phẩm/dịch vụ này",
+      "create": "Tạo dự án triển khai",
+      "empty": "Chưa có dự án triển khai nào.",
+      "blockedHint": "Cần phê duyệt văn bản Nghiên cứu & Thiết kế trước khi tạo dự án triển khai.",
+      "modal": {
+        "title": "Tạo dự án triển khai",
+        "key": "Mã dự án",
+        "keyHint": "Chữ hoa và số, ví dụ: CRMAPP",
+        "name": "Tên dự án",
+        "description": "Mô tả",
+        "submit": "Tạo dự án"
+      }
+    }
+  },
+  "productResearch": {
+    "title": "Nghiên cứu & Thiết kế",
+    "subtitle": "Kết quả nghiên cứu và phương án thiết kế đề xuất — cần phê duyệt trước khi tạo dự án triển khai",
+    "draft": "Bản nháp",
+    "approved": "Đã phê duyệt",
+    "approvedBanner": "Đã phê duyệt bởi {name} vào {date}",
+    "background": "Bối cảnh & vấn đề",
+    "backgroundHint": "Vì sao cần nghiên cứu sản phẩm/dịch vụ này, vấn đề cần giải quyết là gì",
+    "researchFindings": "Kết quả nghiên cứu",
+    "researchFindingsHint": "Nhu cầu thị trường/người dùng, dữ liệu khảo sát, phân tích đối thủ...",
+    "proposedSolution": "Phương án thiết kế đề xuất",
+    "proposedSolutionHint": "Giải pháp/thiết kế được đề xuất để triển khai",
+    "alternativesConsidered": "Các phương án khác đã xem xét",
+    "timelineSummary": "Thời gian dự kiến (tóm tắt)",
+    "budgetSummary": "Ngân sách (tóm tắt)",
+    "assumptions": "Giả định",
+    "constraints": "Ràng buộc",
+    "sponsorName": "Nhà tài trợ (Sponsor)",
+    "productOwner": "Chủ sản phẩm được chỉ định",
+    "productOwnerNone": "Chưa chỉ định",
     "save": "Lưu",
     "approve": "Phê duyệt"
   },
@@ -1566,9 +1642,18 @@
       "ProjectScope": "Phạm vi",
       "WbsDictionaryEntry": "Từ điển WBS",
       "Sprint": "Sprint",
-      "Artifact": "Artifact"
+      "Artifact": "Artifact",
+      "Product": "Sản phẩm/Dịch vụ",
+      "ProductResearch": "Nghiên cứu & Thiết kế"
     },
     "fields": {
+      "background": "Bối cảnh",
+      "researchFindings": "Kết quả nghiên cứu",
+      "proposedSolution": "Giải pháp đề xuất",
+      "alternativesConsidered": "Phương án đã cân nhắc",
+      "timelineSummary": "Tiến độ dự kiến",
+      "productOwnerId": "Chủ sản phẩm",
+      "productId": "Sản phẩm/Dịch vụ",
       "title": "Tiêu đề",
       "name": "Tên",
       "fullName": "Họ tên",

@@ -237,7 +237,8 @@
     "expandSidebar": "Expand",
     "myTasks": "My tasks",
     "audit": "Audit trail",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "products": "Products"
   },
   "projects": {
     "list": {
@@ -567,7 +568,9 @@
       "ProjectCharter": "project charter",
       "Stakeholder": "stakeholder",
       "ProjectDocument": "document",
-      "Artifact": "artifact"
+      "Artifact": "artifact",
+      "Product": "product/service",
+      "ProductResearch": "product research & design"
     },
     "action": {
       "created": "created",
@@ -897,6 +900,79 @@
     "sponsorName": "Sponsor",
     "projectManager": "Assigned project manager",
     "projectManagerNone": "Not assigned",
+    "save": "Save",
+    "approve": "Approve"
+  },
+  "products": {
+    "list": {
+      "title": "Products & Services",
+      "subtitle": "The organization's catalog of products and services",
+      "create": "New product/service",
+      "empty": "No products or services yet. Create the first one to get started."
+    },
+    "create": {
+      "title": "Create a new product/service",
+      "key": "Key",
+      "keyHint": "Uppercase letters and digits, e.g. CRM — used as its identifier",
+      "name": "Name",
+      "description": "Description",
+      "submit": "Create"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "research": "Research & Design",
+      "projects": "Implementation projects"
+    },
+    "overview": {
+      "infoTitle": "Info",
+      "descriptionEmpty": "No description yet",
+      "researchStatusTitle": "Research & design status",
+      "noResearch": "No research & design doc yet",
+      "projectsTitle": "Implementation projects",
+      "projectsCount": "{count} project(s)",
+      "viewResearch": "View research & design",
+      "viewProjects": "View implementation projects"
+    },
+    "projects": {
+      "title": "Implementation projects",
+      "subtitle": "Projects created to implement this product/service",
+      "create": "Create implementation project",
+      "empty": "No implementation projects yet.",
+      "blockedHint": "The Research & Design doc must be approved before creating an implementation project.",
+      "modal": {
+        "title": "Create implementation project",
+        "key": "Project key",
+        "keyHint": "Uppercase letters and digits, e.g. CRMAPP",
+        "name": "Project name",
+        "description": "Description",
+        "submit": "Create project"
+      }
+    }
+  },
+  "productResearch": {
+    "title": "Research & Design",
+    "subtitle": "Research findings and the proposed design — must be approved before creating an implementation project",
+    "draft": "Draft",
+    "approved": "Approved",
+    "approvedBanner": "Approved by {name} on {date}",
+    "background": "Background & problem",
+    "backgroundHint": "Why this product/service needs research, what problem it solves",
+    "researchFindings": "Research findings",
+    "researchFindingsHint": "Market/user needs, survey data, competitor analysis...",
+    "proposedSolution": "Proposed design solution",
+    "proposedSolutionHint": "The recommended solution/design to implement",
+    "alternativesConsidered": "Alternatives considered",
+    "timelineSummary": "Estimated timeline (summary)",
+    "budgetSummary": "Estimated budget (summary)",
+    "assumptions": "Assumptions",
+    "constraints": "Constraints",
+    "sponsorName": "Sponsor",
+    "productOwner": "Assigned product owner",
+    "productOwnerNone": "Unassigned",
     "save": "Save",
     "approve": "Approve"
   },
@@ -1566,9 +1642,18 @@
       "ProjectScope": "Scope",
       "WbsDictionaryEntry": "WBS dictionary",
       "Sprint": "Sprint",
-      "Artifact": "Artifact"
+      "Artifact": "Artifact",
+      "Product": "Product/Service",
+      "ProductResearch": "Research & Design"
     },
     "fields": {
+      "background": "Background",
+      "researchFindings": "Research findings",
+      "proposedSolution": "Proposed solution",
+      "alternativesConsidered": "Alternatives considered",
+      "timelineSummary": "Timeline summary",
+      "productOwnerId": "Product owner",
+      "productId": "Product/Service",
       "title": "Title",
       "name": "Name",
       "fullName": "Full name",

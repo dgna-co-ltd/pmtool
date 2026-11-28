@@ -417,7 +417,7 @@ Dùng cho buổi **sprint review**: nhìn lại sprint đã cam kết gì, giao 
 
 ## 33. Lịch sử thay đổi và nhật ký kiểm toán
 
-Hệ thống **tự động ghi lại mọi thay đổi** của các phần chính: công việc, dự án, rủi ro/vấn đề, giao phẩm, bên liên quan, tài liệu, điều lệ, phạm vi, từ điển WBS, sprint, cột Kanban, artifact, phụ thuộc, người phụ trách, thành viên dự án và tổ chức. Không cần làm gì thêm — phần nào được thêm về sau cũng có lịch sử.
+Hệ thống **tự động ghi lại mọi thay đổi** của các phần chính: công việc, dự án, rủi ro/vấn đề, giao phẩm, bên liên quan, tài liệu, điều lệ, phạm vi, từ điển WBS, sprint, cột Kanban, artifact, phụ thuộc, người phụ trách, thành viên dự án, tổ chức, sản phẩm/dịch vụ và văn bản nghiên cứu & thiết kế của sản phẩm. Không cần làm gì thêm — phần nào được thêm về sau cũng có lịch sử.
 
 - **Ghi gì:** ai làm, lúc nào, tạo/sửa/xoá, và với việc sửa là **từng trường trước → sau** (ví dụ "Trạng thái: Đã xác định → Đang xử lý"). Với mục **đã xoá**, nội dung của nó vẫn còn trong lịch sử. Nội dung dài (mô tả, điều lệ, phạm vi, artifact) chỉ ghi "đã thay đổi", **không lưu nguyên văn** trong lịch sử.
 - **Xem lịch sử của một mục:** bấm **Lịch sử** trên dòng của rủi ro, giao phẩm, bên liên quan, tài liệu; ở đầu trang Điều lệ và Phạm vi; trên thẻ sprint; và ở cuối trang chi tiết công việc (gồm cả thay đổi người phụ trách, phụ thuộc, từ điển WBS của công việc đó).
@@ -434,3 +434,16 @@ Bất kỳ ai đã đăng nhập đều gửi được góp ý về chính PMToo
 - **Gửi góp ý:** chọn loại (**Báo lỗi**, **Góp ý/ý tưởng**, **Khác**) và viết nội dung. Nếu mở từ trong một tổ chức, tổ chức đó được ghi kèm để có thêm ngữ cảnh — không bắt buộc và người gửi không cần làm gì thêm.
 - **Ai xem được:** chỉ những email trong biến môi trường `FEEDBACK_ADMIN_EMAILS` (đặt lúc triển khai, xem [trien-khai-mac-mini.md](trien-khai-mac-mini.md)) mới thấy mục **Quản lý góp ý** và đổi được trạng thái (Mới / Đã lên kế hoạch / Đang làm / Hoàn thành / Không thực hiện) cùng ghi chú nội bộ — người gửi không thấy ghi chú này. Nếu biến này để trống, góp ý vẫn gửi được nhưng không ai xem được danh sách.
 - Góp ý không nằm trong lịch sử thay đổi của dự án (mục 33) vì đây là dữ liệu chung của cả hệ thống, không thuộc một tổ chức.
+
+## 35. Sản phẩm/Dịch vụ và văn bản Nghiên cứu & Thiết kế
+
+Mục **Sản phẩm** ở thanh bên quản lý các sản phẩm/dịch vụ của tổ chức. Một sản phẩm **tồn tại độc lập với dự án**: việc nghiên cứu và thiết kế diễn ra ở sản phẩm trước, sau đó mới tạo dự án để triển khai.
+
+- **Tạo sản phẩm:** bấm **Tạo sản phẩm**, nhập **mã** (ví dụ `CRM`, duy nhất trong tổ chức, dùng trong đường dẫn), tên và mô tả. Chỉ Owner/Admin/PM tạo và sửa được; mọi thành viên đều xem được.
+- **Tab Nghiên cứu & Thiết kế:** mỗi sản phẩm có đúng một văn bản gồm **Bối cảnh & vấn đề**, **Kết quả nghiên cứu**, **Phương án thiết kế đề xuất**, **Các phương án khác đã xem xét**, **Thời gian dự kiến** và **Ngân sách** (tóm tắt), **Giả định**, **Ràng buộc**, **Nhà tài trợ**, **Chủ sản phẩm được chỉ định**.
+  - PM trở lên bấm **Lưu** để lưu nháp, lưu nhiều lần được.
+  - Chỉ Owner/Admin bấm được **Phê duyệt**.
+  - Giống Điều lệ: **sửa lại sau khi đã phê duyệt** thì văn bản tự quay về **Bản nháp** và phải phê duyệt lại.
+- **Tab Dự án — tạo dự án triển khai:** nút **Tạo dự án triển khai** chỉ bật khi văn bản Nghiên cứu & Thiết kế **đã được phê duyệt**. Dự án tạo ra là một dự án bình thường (công việc, Gantt, điều lệ…), được liệt kê trong tab này. Một sản phẩm có thể có nhiều dự án.
+- **Lịch sử:** thay đổi của sản phẩm và văn bản nghiên cứu được ghi lại, xem trong **Nhật ký kiểm toán** của tổ chức (Owner/Admin). Nội dung dài của văn bản chỉ ghi "đã thay đổi".
+- **Chưa có:** lưu trữ sản phẩm từ giao diện, phân quyền riêng theo từng sản phẩm, và nút Lịch sử ngay trên trang sản phẩm.
