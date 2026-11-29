@@ -73,3 +73,9 @@ export async function addTask(page: Page, title: string): Promise<void> {
   await box.fill(title);
   await box.press('Enter');
 }
+
+/** Opens the task list's Options panel (export/import, search, filters) if it is closed. */
+export async function openTaskOptions(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Tùy chọn' });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}

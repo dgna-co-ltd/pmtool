@@ -402,7 +402,9 @@
       "deleteWithSubtasks": "Kèm {count} công việc con bên trong. Không thể hoàn tác.",
       "deleteNoUndo": "Không thể hoàn tác.",
       "cancel": "Huỷ",
-      "quickAddSubtaskInline": "Thêm công việc con… (gõ tiêu đề rồi Enter)"
+      "quickAddSubtaskInline": "Thêm công việc con… (gõ tiêu đề rồi Enter)",
+      "moreActions": "Thao tác khác",
+      "options": "Tùy chọn"
     },
     "status": {
       "TODO": "Cần làm",
@@ -470,7 +472,8 @@
       "searchMember": "Tìm theo tên...",
       "noMemberFound": "Không tìm thấy ai phù hợp",
       "unassign": "Bỏ người phụ trách",
-      "deleteError": "Không xoá được công việc. Vui lòng thử lại."
+      "deleteError": "Không xoá được công việc. Vui lòng thử lại.",
+      "wbsDictionary": "Từ điển WBS"
     },
     "history": {
       "title": "Lịch sử thay đổi",

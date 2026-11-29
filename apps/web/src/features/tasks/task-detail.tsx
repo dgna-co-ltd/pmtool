@@ -288,9 +288,9 @@ export function TaskDetail({
         </span>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <Card className="p-6">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 sm:gap-6 lg:col-span-2">
+          <Card className="p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-ink-secondary">{t('description')}</h3>
               <Button
@@ -332,7 +332,7 @@ export function TaskDetail({
             )}
           </Card>
 
-          <Card className="p-6">
+          <Card className="p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-ink-secondary">
                 {t('subtasks')}
@@ -417,27 +417,38 @@ export function TaskDetail({
           </Card>
 
           {(task.nodeType === 'WORK_PACKAGE' || task.nodeType === 'DELIVERABLE') && (
-            <WbsDictionaryPanel
-              orgSlug={orgSlug}
-              projectKey={projectKey}
-              task={task}
-              code={wbsCode}
-              hideOpenLink
-            />
+            // Long and rarely edited: folded away until wanted, so it doesn't push comments off the screen.
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-ink-secondary hover:text-ink-primary [&::-webkit-details-marker]:hidden">
+                <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+                  ›
+                </span>
+                {t('wbsDictionary')}
+              </summary>
+              <div className="mt-2">
+                <WbsDictionaryPanel
+                  orgSlug={orgSlug}
+                  projectKey={projectKey}
+                  task={task}
+                  code={wbsCode}
+                  hideOpenLink
+                />
+              </div>
+            </details>
           )}
 
-          <Card className="p-6">
+          <Card className="p-4 sm:p-6">
             <CommentsSection orgSlug={orgSlug} projectKey={projectKey} taskId={task.id} />
           </Card>
 
-          <Card className="p-6">
+          <Card className="p-4 sm:p-6">
             <TaskHistory orgSlug={orgSlug} projectKey={projectKey} taskId={task.id} />
           </Card>
         </div>
 
         {/* First on small screens: status and assignee are what you come here to change, and on a phone they'd otherwise sit below the whole comment thread. */}
-        <div className="order-first flex flex-col gap-6 lg:order-none">
-          <Card className="flex flex-col gap-4 p-6">
+        <div className="order-first flex flex-col gap-4 sm:gap-6 lg:order-none">
+          <Card className="flex flex-col gap-4 p-4 sm:p-6">
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-ink-secondary">{t('status')}</h3>
@@ -652,7 +663,7 @@ export function TaskDetail({
             />
           </Card>
 
-          <Card className="p-6">
+          <Card className="p-4 sm:p-6">
             <DependenciesEditor orgSlug={orgSlug} projectKey={projectKey} taskId={task.id} />
           </Card>
         </div>

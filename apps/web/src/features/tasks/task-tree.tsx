@@ -11,7 +11,7 @@ import { Link } from '../../i18n/navigation';
 import { formatDate } from '../../lib/date-input';
 import { TaskPriorityBadge } from './task-badges';
 import { QuickAddTask } from './quick-add-task';
-import { PencilIcon, TrashIcon } from './task-list-icons';
+import { MoreIcon, PencilIcon, TrashIcon } from './task-list-icons';
 import { dueState, type DueState } from './task-filters';
 import {
   DescriptionToggle,
@@ -122,6 +122,7 @@ function TaskRow({
   const due = dueState(task.dueDate, task.status);
   const doneChildren = children.filter((c) => c.status === 'DONE').length;
   const indent = 8 + depth * 20;
+  const indentPhone = 4 + depth * 12;
 
   return (
     <>
@@ -160,14 +161,21 @@ function TaskRow({
           reorder.setDragId(null);
           reorder.setOver(null);
         }}
-        className={`group border-b border-line py-2 ${compact ? 'pr-2' : 'px-2'} hover:bg-surface-subtle ${
+        className={`group border-b border-line py-2 ${compact ? 'pr-2' : 'pl-[var(--indent-phone)] pr-2 sm:pl-[var(--indent)]'} hover:bg-surface-subtle ${
           reorder?.dragId === task.id ? 'opacity-40' : ''
         } ${reorder?.over?.id === task.id && reorder.over.zone === 'inside' ? 'ring-2 ring-inset ring-action-primary' : ''} ${
           reorder?.over?.id === task.id && reorder.over.zone === 'before'
             ? 'border-t-2 border-t-action-primary'
             : ''
         } ${reorder?.over?.id === task.id && reorder.over.zone === 'after' ? 'border-b-2 border-b-action-primary' : ''}`}
-        style={compact ? undefined : { paddingLeft: indent }}
+        style={
+          compact
+            ? undefined
+            : ({
+                '--indent': `${indent}px`,
+                '--indent-phone': `${indentPhone}px`,
+              } as React.CSSProperties)
+        }
       >
         {(() => {
           // A Fragment, not a div: in the non-compact branch these items must be direct flex
@@ -200,7 +208,7 @@ function TaskRow({
               )}
 
               {reorder && (
-                <span className="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+                <span className="hidden shrink-0 opacity-0 focus-within:opacity-100 group-hover:opacity-100 sm:flex">
                   {(
                     [
                       ['up', '↑', t('moveUp')],
@@ -227,7 +235,9 @@ function TaskRow({
               {edit && <DoneToggle task={task} orgSlug={orgSlug} projectKey={projectKey} />}
               <Link
                 href={href}
-                className="shrink-0 font-mono text-xs text-ink-muted hover:underline"
+                className={`shrink-0 font-mono text-xs text-ink-muted hover:underline ${
+                  compact ? '' : 'hidden sm:inline'
+                }`}
               >
                 {task.isMilestone && (
                   <span
@@ -259,7 +269,7 @@ function TaskRow({
                         }
                       : undefined
                   }
-                  className={`min-w-0 flex-1 basis-[11rem] break-words text-sm hover:underline sm:truncate ${
+                  className={`line-clamp-2 min-w-0 flex-1 break-words text-sm hover:underline sm:basis-[11rem] sm:truncate ${
                     task.status === 'DONE' ? 'text-ink-muted line-through' : 'text-ink-primary'
                   }`}
                 >
@@ -267,9 +277,44 @@ function TaskRow({
                 </Link>
               )}
 
+              {!compact && children.length > 0 && (
+                // On a phone the count rides on the title line so the field line keeps to one row.
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-xs tabular-nums text-ink-secondary sm:hidden"
+                >
+                  {doneChildren}/{children.length}
+                </span>
+              )}
               {edit && !renaming && (
-                // Always visible on touch screens (no hover there); on a mouse they show with the row.
-                <span className="flex shrink-0 items-center sm:order-last sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100">
+                <RowMenu
+                  label={`${t('moreActions')} — ${task.humanKey}`}
+                  items={[
+                    { label: t('rename'), onClick: () => setRenaming(true) },
+                    ...(reorder
+                      ? (['up', 'down'] as const).map((dir) => ({
+                          label: dir === 'up' ? t('moveUp') : t('moveDown'),
+                          onClick: () => {
+                            const { prev, next } = neighbourSiblings(reorder.allTasks, task.id);
+                            if (dir === 'up' && prev) reorder.moveTo(task.id, prev.id, 'before');
+                            if (dir === 'down' && next) reorder.moveTo(task.id, next.id, 'after');
+                          },
+                        }))
+                      : []),
+                    {
+                      label: t('addSubtask'),
+                      onClick: () => {
+                        if (!expanded) toggle(task.id);
+                        setAddingSubtask(true);
+                      },
+                    },
+                    { label: t('delete'), danger: true, onClick: () => edit.requestDelete(task) },
+                  ]}
+                />
+              )}
+              {edit && !renaming && (
+                // A phone has no hover, so there these live in the ⋯ menu instead; on a mouse they show with the row.
+                <span className="hidden shrink-0 items-center sm:order-last sm:flex sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100">
                   {(
                     [
                       ['rename', <PencilIcon key="i" />, t('rename'), () => setRenaming(true)],
@@ -321,19 +366,21 @@ function TaskRow({
           if (!compact) {
             return (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                {titleItems}
-                <div className="ml-8 flex flex-wrap items-center gap-2 sm:ml-0 sm:flex-nowrap">
+                <div className="flex w-full min-w-0 items-center gap-x-2 sm:contents">
+                  {titleItems}
+                </div>
+                <div className="flex flex-wrap items-center gap-1 pl-1 sm:flex-nowrap sm:gap-2 sm:pl-0">
                   {children.length > 0 && (
                     <span
                       title={t('subtasksDone', { done: doneChildren, total: children.length })}
-                      className="shrink-0 text-xs tabular-nums text-ink-secondary"
+                      className="hidden shrink-0 text-xs tabular-nums text-ink-secondary sm:inline"
                     >
                       {doneChildren}/{children.length}
                     </span>
                   )}
                   {edit ? (
                     <>
-                      <span className="flex w-14 shrink-0 justify-start">
+                      <span className="flex shrink-0 justify-start sm:w-14">
                         <InlineAssignee
                           task={task}
                           orgSlug={orgSlug}
@@ -432,8 +479,15 @@ function TaskRow({
           autoFocus
           placeholder={t('quickAddSubtask', { key: task.humanKey })}
           onDone={() => setAddingSubtask(false)}
-          className="border-b border-line bg-surface-subtle/50 py-1 pr-2"
-          style={{ paddingLeft: indent + 20 }}
+          className={`border-b border-line bg-surface-subtle/50 py-1 pr-2 ${
+            compact ? 'pl-[var(--indent)]' : 'pl-[var(--indent-phone)] sm:pl-[var(--indent)]'
+          }`}
+          style={
+            {
+              '--indent': `${indent + 20}px`,
+              '--indent-phone': `${indentPhone + 12}px`,
+            } as React.CSSProperties
+          }
         />
       )}
 
@@ -642,4 +696,59 @@ export function useCollapsedRows(orgSlug: string, projectKey: string) {
     expandAll: () => save(new Set()),
     collapseAll: (parentIds: string[]) => save(new Set(parentIds)),
   };
+}
+
+/**
+ * The row's actions on a phone: one ⋯ button opening a short list, instead of three tiny icons that
+ * would crowd the title (and that a mouse user only sees on hover anyway). Hidden from sm up.
+ */
+function RowMenu({
+  label,
+  items,
+}: {
+  label: string;
+  items: { label: string; onClick: () => void; danger?: boolean }[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative shrink-0 sm:hidden">
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-8 w-8 items-center justify-center rounded text-ink-muted active:bg-surface-subtle"
+      >
+        <MoreIcon />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" aria-hidden="true" onClick={() => setOpen(false)} />
+          <div
+            role="menu"
+            aria-label={label}
+            className="absolute right-0 top-full z-50 flex w-48 flex-col glass-strong rounded-md py-1"
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className={`px-4 py-2.5 text-left text-sm active:bg-surface-subtle ${
+                  item.danger ? 'text-danger' : 'text-ink-primary'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </span>
+  );
 }

@@ -402,7 +402,9 @@
       "deleteWithSubtasks": "{count, plural, one {Its # subtask goes with it.} other {Its # subtasks go with it.}} This cannot be undone.",
       "deleteNoUndo": "This cannot be undone.",
       "cancel": "Cancel",
-      "quickAddSubtaskInline": "Add a subtask… (type a title, press Enter)"
+      "quickAddSubtaskInline": "Add a subtask… (type a title, press Enter)",
+      "moreActions": "More actions",
+      "options": "Options"
     },
     "status": {
       "TODO": "To do",
@@ -470,7 +472,8 @@
       "searchMember": "Search by name...",
       "noMemberFound": "No one matches",
       "unassign": "Unassign",
-      "deleteError": "Couldn't delete the task. Please try again."
+      "deleteError": "Couldn't delete the task. Please try again.",
+      "wbsDictionary": "WBS dictionary"
     },
     "history": {
       "title": "History",

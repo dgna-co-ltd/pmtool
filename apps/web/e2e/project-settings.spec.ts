@@ -67,7 +67,7 @@ test('editing project fields, granting a project-scoped role override, and the o
   // The UI reflects the role: no create button, and a read-only notice.
   await memberPage.goto(`/vi/${org.slug}/projects/${projectB.key}/tasks`);
   await expect(memberPage.getByText('Bạn chỉ có quyền xem trong dự án này.')).toBeVisible();
-  await expect(memberPage.getByRole('button', { name: 'Thêm công việc', exact: true })).toHaveCount(0);
+  await expect(memberPage.getByRole('textbox', { name: /^Thêm công việc…/ })).toHaveCount(0);
 
   // Removing the override reverts them to their org role (VIEWER) on Project A too.
   // (The project creator/owner keeps their own auto-created OWNER row — this
@@ -80,7 +80,7 @@ test('editing project fields, granting a project-scoped role override, and the o
 
   await memberPage.goto(`/vi/${org.slug}/projects/${projectA.key}/tasks`);
   await expect(memberPage.getByText('Bạn chỉ có quyền xem trong dự án này.')).toBeVisible();
-  await expect(memberPage.getByRole('button', { name: 'Thêm công việc', exact: true })).toHaveCount(0);
+  await expect(memberPage.getByRole('textbox', { name: /^Thêm công việc…/ })).toHaveCount(0);
 
   await memberCtx.close();
 });

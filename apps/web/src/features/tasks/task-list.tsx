@@ -20,7 +20,7 @@ import {
   type SortKey,
   type TaskFilters,
 } from './task-filters';
-import { DownloadIcon, PlusIcon, SparkleIcon, UploadIcon } from './task-list-icons';
+import { DownloadIcon, SlidersIcon, SparkleIcon, UploadIcon } from './task-list-icons';
 import { TimelineGrid, TimelineHeader } from './timeline-grid';
 import { computeTimelineScale } from './timeline-scale';
 import { NlTaskModal } from '../ai/nl-task-modal';
@@ -28,7 +28,7 @@ import { SuggestionsModal } from '../ai/suggestions-modal';
 import { usePermissions } from '../projects/use-permissions';
 
 /**
- * `compact`: the Focus (one-page) view. Toolbar buttons become icon-only (name on hover, via `title`)
+ * `compact`: the Focus (one-page) view. The toolbar sits behind the same Options toggle as the plain list,
  * and each row's assignee/dates/%complete/description become directly editable instead of read-only —
  * the whole point of the one-page view is not having to leave it to make these everyday edits.
  */
@@ -57,6 +57,7 @@ export function TaskList({
   const [sort, setSort] = useState<SortKey>('DEFAULT');
   const [group, setGroup] = useState<GroupKey>('NONE');
   const rows = useCollapsedRows(orgSlug, projectKey);
+  const [optionsOpen, toggleOptions] = useRememberedToggle('pmtool:task-list-options-open');
 
   const filtering = hasActiveFilters(filters);
   const filtered = useMemo(
@@ -115,174 +116,202 @@ export function TaskList({
     [compact, tasks],
   );
 
+  const hasTasks = Boolean(tasks && tasks.length > 0);
+
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-ink-primary">{t('title')}</h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {filtering && !optionsOpen && (
+            <span className="flex min-w-0 items-center gap-2 text-sm text-ink-secondary">
+              <span aria-live="polite" className="truncate">
+                {t('matches', { shown: filtered.matchCount, total: tasks?.length ?? 0 })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilters(NO_FILTERS)}
+                className="shrink-0 text-action-primary hover:underline"
+              >
+                {t('clearFilters')}
+              </button>
+            </span>
+          )}
           <Button
-            variant="ghost"
-            size={compact ? 'sm' : undefined}
-            className={compact ? 'w-8 px-0' : undefined}
-            disabled={exportCsv.isPending}
-            aria-label={t('exportCsv')}
-            title={compact ? t('exportCsv') : undefined}
-            onClick={() =>
-              exportCsv.mutate(undefined, {
-                onSuccess: (text) =>
-                  downloadFile(
-                    `${projectKey}-wbs-${new Date().toISOString().slice(0, 10)}.csv`,
-                    text,
-                    'text/csv',
-                  ),
-              })
-            }
+            variant={optionsOpen ? 'outline' : 'ghost'}
+            size="sm"
+            aria-expanded={optionsOpen}
+            aria-controls="task-list-options"
+            onClick={() => toggleOptions()}
+            className="relative shrink-0 gap-1.5"
           >
-            {compact ? <DownloadIcon /> : t('exportCsv')}
+            <SlidersIcon />
+            <span>{t('options')}</span>
+            {filtering && (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-action-primary"
+              />
+            )}
           </Button>
-          {canEdit && (
-            <Button
-              variant="ghost"
-              size={compact ? 'sm' : undefined}
-              className={compact ? 'w-8 px-0' : undefined}
-              aria-label={t('importCsv')}
-              title={compact ? t('importCsv') : undefined}
-              onClick={() => setImportOpen(true)}
-            >
-              {compact ? <UploadIcon /> : t('importCsv')}
-            </Button>
-          )}
-          {canEdit && (
-            <>
-              <Button
-                variant="outline"
-                size={compact ? 'sm' : undefined}
-                className={compact ? 'w-8 px-0' : undefined}
-                aria-label={tAi('trigger')}
-                title={compact ? tAi('trigger') : undefined}
-                onClick={() => setNlCreateOpen(true)}
-              >
-                {compact ? <SparkleIcon /> : tAi('trigger')}
-              </Button>
-              <Button
-                size={compact ? 'sm' : undefined}
-                className={compact ? 'w-8 px-0' : undefined}
-                aria-label={t('create')}
-                title={`${t('create')} (n)`}
-                onClick={() => {
-                  quickAdd.current?.focus();
-                  quickAdd.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                }}
-              >
-                {compact ? <PlusIcon /> : t('create')}
-              </Button>
-            </>
-          )}
         </div>
       </div>
 
-      {tasks && tasks.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2" role="search">
-          <Input
-            type="search"
-            value={filters.query}
-            onChange={(e) => set('query', e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchPlaceholder')}
-            className="w-full sm:w-64"
-          />
-          <Select
-            aria-label={t('filterStatus')}
-            value={filters.status}
-            onChange={(e) => set('status', e.target.value as TaskFilters['status'])}
-            className="w-auto"
-          >
-            <option value="ALL">{t('allStatuses')}</option>
-            {TASK_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {tStatus(s)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label={t('filterAssignee')}
-            value={filters.assignee}
-            onChange={(e) => set('assignee', e.target.value)}
-            className="w-auto"
-          >
-            <option value="ALL">{t('allAssignees')}</option>
-            <option value="ME">{t('mine')}</option>
-            <option value="NONE">{t('unassigned')}</option>
-            {people.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <label className="flex cursor-pointer items-center gap-1.5 text-sm text-ink-secondary">
-            <input
-              type="checkbox"
-              checked={filters.hideDone}
-              onChange={(e) => set('hideDone', e.target.checked)}
-              className="h-4 w-4 accent-action-primary"
-            />
-            {t('hideDone')}
-          </label>
-
-          <Select
-            aria-label={t('sortLabel')}
-            value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="w-auto"
-          >
-            <option value="DEFAULT">{t('sortDefault')}</option>
-            <option value="DUE">{t('sortDue')}</option>
-            <option value="PRIORITY">{t('sortPriority')}</option>
-          </Select>
-          <Select
-            aria-label={t('groupLabel')}
-            value={group}
-            onChange={(e) => setGroup(e.target.value as GroupKey)}
-            className="w-auto"
-          >
-            <option value="NONE">{t('groupNone')}</option>
-            <option value="STATUS">{t('groupStatus')}</option>
-          </Select>
-          <div className="ml-auto flex items-center gap-3 text-sm text-ink-secondary">
-            {filtering ? (
+      {optionsOpen && (
+        <div id="task-list-options" className="mt-3 flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5"
+              disabled={exportCsv.isPending}
+              onClick={() =>
+                exportCsv.mutate(undefined, {
+                  onSuccess: (text) =>
+                    downloadFile(
+                      `${projectKey}-wbs-${new Date().toISOString().slice(0, 10)}.csv`,
+                      text,
+                      'text/csv',
+                    ),
+                })
+              }
+            >
+              <DownloadIcon />
+              {t('exportCsv')}
+            </Button>
+            {canEdit && (
               <>
-                <span aria-live="polite">
-                  {t('matches', { shown: filtered.matchCount, total: tasks.length })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setFilters(NO_FILTERS)}
-                  className="text-action-primary hover:underline"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => setImportOpen(true)}
                 >
-                  {t('clearFilters')}
-                </button>
+                  <UploadIcon />
+                  {t('importCsv')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => setNlCreateOpen(true)}
+                >
+                  <SparkleIcon />
+                  {tAi('trigger')}
+                </Button>
               </>
-            ) : (
-              parentIds.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={rows.expandAll}
-                    className="hover:text-ink-primary hover:underline"
-                  >
-                    {t('expandAll')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => rows.collapseAll(parentIds)}
-                    className="hover:text-ink-primary hover:underline"
-                  >
-                    {t('collapseAll')}
-                  </button>
-                </>
-              )
             )}
           </div>
+
+          {hasTasks && (
+            <div
+              className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+              role="search"
+            >
+              <Input
+                type="search"
+                value={filters.query}
+                onChange={(e) => set('query', e.target.value)}
+                placeholder={t('searchPlaceholder')}
+                aria-label={t('searchPlaceholder')}
+                className="w-full sm:w-64"
+              />
+              {/* Two per line on a phone; one wrapping row on wider screens. */}
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <Select
+                  aria-label={t('filterStatus')}
+                  value={filters.status}
+                  onChange={(e) => set('status', e.target.value as TaskFilters['status'])}
+                  className="w-full sm:w-auto"
+                >
+                  <option value="ALL">{t('allStatuses')}</option>
+                  {TASK_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {tStatus(s)}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label={t('filterAssignee')}
+                  value={filters.assignee}
+                  onChange={(e) => set('assignee', e.target.value)}
+                  className="w-full sm:w-auto"
+                >
+                  <option value="ALL">{t('allAssignees')}</option>
+                  <option value="ME">{t('mine')}</option>
+                  <option value="NONE">{t('unassigned')}</option>
+                  {people.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label={t('sortLabel')}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortKey)}
+                  className="w-full sm:w-auto"
+                >
+                  <option value="DEFAULT">{t('sortDefault')}</option>
+                  <option value="DUE">{t('sortDue')}</option>
+                  <option value="PRIORITY">{t('sortPriority')}</option>
+                </Select>
+                <Select
+                  aria-label={t('groupLabel')}
+                  value={group}
+                  onChange={(e) => setGroup(e.target.value as GroupKey)}
+                  className="w-full sm:w-auto"
+                >
+                  <option value="NONE">{t('groupNone')}</option>
+                  <option value="STATUS">{t('groupStatus')}</option>
+                </Select>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-secondary sm:ml-auto">
+                <label className="flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={filters.hideDone}
+                    onChange={(e) => set('hideDone', e.target.checked)}
+                    className="h-4 w-4 accent-action-primary"
+                  />
+                  {t('hideDone')}
+                </label>
+                {filtering ? (
+                  <>
+                    <span aria-live="polite">
+                      {t('matches', { shown: filtered.matchCount, total: tasks?.length ?? 0 })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFilters(NO_FILTERS)}
+                      className="text-action-primary hover:underline"
+                    >
+                      {t('clearFilters')}
+                    </button>
+                  </>
+                ) : (
+                  parentIds.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={rows.expandAll}
+                        className="hover:text-ink-primary hover:underline"
+                      >
+                        {t('expandAll')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => rows.collapseAll(parentIds)}
+                        className="hover:text-ink-primary hover:underline"
+                      >
+                        {t('collapseAll')}
+                      </button>
+                    </>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -392,4 +421,27 @@ export function TaskList({
       )}
     </div>
   );
+}
+
+/** An on/off UI preference kept in this browser (off until the person turns it on). */
+function useRememberedToggle(storageKey: string): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      setOn(localStorage.getItem(storageKey) === '1');
+    } catch {
+      // Blocked storage — stay off.
+    }
+  }, [storageKey]);
+  const toggle = () =>
+    setOn((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(storageKey, next ? '1' : '0');
+      } catch {
+        // Not remembered this time.
+      }
+      return next;
+    });
+  return [on, toggle];
 }

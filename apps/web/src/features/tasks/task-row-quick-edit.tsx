@@ -53,7 +53,8 @@ export function InlineAssignee({
           aria-label={`${t('unassign')} — ${task.humanKey}`}
           title={t('unassign')}
           onClick={() => update.mutate({ taskId: task.id, input: { assigneeId: null } })}
-          className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-line text-[10px] leading-none text-ink-muted hover:border-danger hover:bg-danger/10 hover:text-danger"
+          // Unassigning is rare; on a phone it lives on the task page so the row keeps to one line.
+          className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-line text-[10px] leading-none sm:flex text-ink-muted hover:border-danger hover:bg-danger/10 hover:text-danger"
         >
           ×
         </button>
@@ -172,7 +173,7 @@ export function InlinePercent({
           }
           setValue(String(clamped));
         }}
-        className="h-7 w-12 glass-field rounded-md border border-line-glass px-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="h-7 w-11 sm:w-12 glass-field rounded-md border border-line-glass px-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus"
       />
       <span className="text-xs text-ink-secondary">%</span>
     </span>
@@ -199,7 +200,7 @@ export function InlineStatus({
       onChange={(e) =>
         update.mutate({ taskId: task.id, input: { status: e.target.value as TaskDto['status'] } })
       }
-      className="h-7 shrink-0 glass-field rounded-md border border-line-glass px-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
+      className="h-7 max-w-[6rem] shrink-0 glass-field rounded-md border border-line-glass px-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 sm:max-w-none"
     >
       {TASK_STATUSES.map((s) => (
         <option key={s} value={s}>
@@ -330,13 +331,17 @@ export function DoneToggle({
       aria-label={`${done ? t('markNotDone') : t('markDone')} — ${task.humanKey}`}
       title={done ? t('markNotDone') : t('markDone')}
       onClick={() => update.mutate({ taskId: task.id, input: { status: done ? 'TODO' : 'DONE' } })}
-      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-        done
-          ? 'border-success bg-success text-white'
-          : 'border-line-strong text-transparent hover:border-success hover:text-success'
-      }`}
+      className="group/done -m-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:m-0 sm:h-[18px] sm:w-[18px]"
     >
-      <CheckIcon size={11} />
+      <span
+        className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border transition-colors ${
+          done
+            ? 'border-success bg-success text-white'
+            : 'border-line-strong text-transparent group-hover/done:border-success group-hover/done:text-success'
+        }`}
+      >
+        <CheckIcon size={11} />
+      </span>
     </button>
   );
 }
@@ -432,7 +437,7 @@ export function InlineDue({
       title={error ? t('dateOrderError') : due === 'overdue' ? `${tList('overdue')}` : t('dueDate')}
       value={value}
       invalid={error}
-      className={`h-7 w-[8.25rem] shrink-0 px-1.5 text-xs ${tone}`}
+      className={`h-7 w-[6.75rem] shrink-0 px-1 text-xs sm:w-[8.25rem] sm:px-1.5 ${tone}`}
       onChange={(e) => {
         const next = e.target.value;
         setValue(next);

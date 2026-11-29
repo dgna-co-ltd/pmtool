@@ -49,7 +49,7 @@ test('a taken character is marked and disabled, and a viewer sees a read-only pr
   const base = `/vi/${org.slug}/projects/${project.key}`;
   await viewerPage.goto(`${base}/tasks`);
   await expect(viewerPage.getByText('Bạn chỉ có quyền xem trong dự án này.')).toBeVisible();
-  await expect(viewerPage.getByRole('button', { name: 'Thêm công việc', exact: true })).toHaveCount(0);
+  await expect(viewerPage.getByRole('textbox', { name: /^Thêm công việc…/ })).toHaveCount(0);
 
   await viewerPage.goto(`${base}/charter`);
   await expect(viewerPage.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeOrg, makeUser, registerUser, createOrganization } from './helpers';
+import { makeOrg, makeUser, registerUser, createOrganization, openTaskOptions } from './helpers';
 
 test('exports a project as CSV and imports it into another; a bad file is explained line by line', async ({ page }) => {
   await registerUser(page, makeUser('csv'));
@@ -23,6 +23,7 @@ test('exports a project as CSV and imports it into another; a bad file is explai
 
   // Export the source.
   await page.goto(`/vi/${org.slug}/projects/SRCE/tasks`);
+  await openTaskOptions(page);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Xuất CSV' }).click(),
@@ -33,6 +34,7 @@ test('exports a project as CSV and imports it into another; a bad file is explai
   // Import it into the destination: everything valid, nothing created until confirmed.
   await page.goto(`/vi/${org.slug}/projects/DEST/tasks`);
   await expect(page.getByText('Khảo sát nghiệp vụ')).toHaveCount(0);
+  await openTaskOptions(page);
   await page.getByRole('button', { name: 'Nhập CSV' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Chọn tệp CSV').setInputFiles(path);

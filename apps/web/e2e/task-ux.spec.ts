@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask } from './helpers';
+import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask, openTaskOptions } from './helpers';
 
 test('filter the task list, change status inline, then edit title, dates and comment on the detail page', async ({ page }) => {
   const user = makeUser('taskux');
@@ -16,6 +16,9 @@ test('filter the task list, change status inline, then edit title, dates and com
   }
 
   // Search ignores diacritics and reports the match count.
+  // Search and filters live behind Options, closed by default.
+  await expect(page.getByPlaceholder('Tìm theo tên hoặc mã…')).toHaveCount(0);
+  await openTaskOptions(page);
   await page.getByPlaceholder('Tìm theo tên hoặc mã…').fill('thiet ke');
   await expect(page.getByRole('link', { name: 'Thiết kế logo' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Viết báo cáo' })).toHaveCount(0);
@@ -76,6 +79,7 @@ test('group the list by status, step between tasks with j/k, and see the change 
   }
 
   await page.getByRole('combobox', { name: `Trạng thái ${project.key}-2` }).selectOption('IN_PROGRESS');
+  await openTaskOptions(page);
   await page.getByLabel('Nhóm').selectOption('STATUS');
   await expect(page.getByRole('heading', { name: /Đang làm · 1/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Cần làm · 2/ })).toBeVisible();
@@ -188,4 +192,42 @@ test('the list row edits deadline, % complete and assignee in place, and shows n
   await expect(row.getByLabel(`Đến hạn — ${project.key}-1`)).toHaveValue('2020-01-15');
   await expect(row.getByLabel(`% — ${project.key}-1`)).toHaveValue('40');
   await expect(row.getByRole('button', { name: 'Đổi người phụ trách' })).toBeVisible();
+});
+
+test('on a phone the list fits the screen and row actions sit in a ⋯ menu', async ({ page }) => {
+  const user = makeUser('taskux5');
+  await registerUser(page, user);
+  const org = makeOrg('taskux5');
+  await createOrganization(page, org);
+  const project = makeProject('TP');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await createProject(page, project);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await addTask(page, 'Một tiêu đề công việc khá dài để thử xuống dòng trên điện thoại');
+  await addTask(page, 'Việc ngắn');
+  await expect(page.getByRole('link', { name: 'Việc ngắn', exact: true })).toBeVisible();
+
+  // Nothing pokes out sideways.
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // The hover icons are replaced by one menu.
+  await expect(page.getByRole('button', { name: `Xoá — ${project.key}-2` })).toBeHidden();
+  await page.getByRole('button', { name: `Thao tác khác — ${project.key}-2` }).click();
+  await page.getByRole('menuitem', { name: /^Đổi tên/ }).click();
+  const title = page.getByRole('textbox', { name: `Bấm để sửa tiêu đề — ${project.key}-2` });
+  await title.fill('Việc ngắn gọn');
+  await title.press('Enter');
+  await expect(page.getByRole('link', { name: 'Việc ngắn gọn', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: `Thao tác khác — ${project.key}-2` }).click();
+  await page.getByRole('menuitem', { name: 'Xoá' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xoá công việc' }).click();
+  await expect(page.getByRole('link', { name: 'Việc ngắn gọn', exact: true })).toHaveCount(0);
+
+  // The Options toggle is remembered across reloads.
+  await openTaskOptions(page);
+  await expect(page.getByPlaceholder('Tìm theo tên hoặc mã…')).toBeVisible();
+  await page.reload();
+  await expect(page.getByPlaceholder('Tìm theo tên hoặc mã…')).toBeVisible();
 });

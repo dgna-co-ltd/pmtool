@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeOrg, makeProject, makeUser, registerUser, createOrganization, createProject } from './helpers';
+import { makeOrg, makeProject, makeUser, registerUser, createOrganization, createProject, openTaskOptions } from './helpers';
 
 const API = 'http://localhost:3001/api/v1';
 
@@ -115,6 +115,7 @@ test('the task list reorders by drag and by buttons, and stops offering it while
 
   // While a search is active the order is partial, so rows are not draggable.
   await expect(rows.first()).toHaveAttribute('draggable', 'true');
+  await openTaskOptions(page);
   await page.getByPlaceholder(/Tìm/).fill('Alpha');
   await expect(rows.first()).toHaveAttribute('draggable', 'false');
 });
