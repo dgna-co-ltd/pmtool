@@ -166,6 +166,27 @@ async function describe(
         label: null,
         subject: { type: 'Product', id: String(row.productId) },
       };
+    case 'Department':
+      return {
+        organizationId: orgId,
+        projectId: null,
+        label: str(row.name),
+        subject: null,
+      };
+    case 'Employee':
+      return {
+        organizationId: orgId,
+        projectId: null,
+        label: str(row.fullName),
+        subject: null,
+      };
+    case 'EmployeePersonal':
+      return {
+        organizationId: orgId,
+        projectId: null,
+        label: null,
+        subject: { type: 'Employee', id: String(row.employeeId) },
+      };
     case 'ProjectCharter':
     case 'ProjectScope':
       return {

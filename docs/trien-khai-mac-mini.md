@@ -48,6 +48,7 @@ cp infra/.env.prod.example infra/.env.prod && chmod 600 infra/.env.prod
 | `CLOUDFLARE_TUNNEL_TOKEN` | token ở bước 3 |
 | `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | mỗi giá trị `openssl rand -hex 32` |
 | `OPERATOR_NAME`, `CONTACT_EMAIL` | hiện trên trang Điều khoản/Quyền riêng tư |
+| `PII_ENCRYPTION_KEY` | `openssl rand -hex 32` — mã hoá số giấy tờ/tài khoản trong hồ sơ nhân sự. **Chép ra nơi an toàn ngoài máy** (trình quản lý mật khẩu): mất khoá thì các số đó không khôi phục được, kể cả từ bản sao lưu. Để trống: nhóm thông tin đó không dùng được |
 | `BACKUP_DIR` | thư mục sao lưu, **nên là ổ ngoài** (ví dụ `/Volumes/Backup/pmtool`) |
 | `FEEDBACK_ADMIN_EMAILS` | email của bạn (và ai khác cần xem), cách nhau bởi dấu phẩy — mới xem và xử lý được góp ý gửi từ mục **Góp ý** trong app ([huong-dan-su-dung.md §34](huong-dan-su-dung.md#34-góp-ý--phản-hồi)); để trống thì vẫn gửi được nhưng không ai xem |
 

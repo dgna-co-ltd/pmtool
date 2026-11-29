@@ -24,6 +24,9 @@ export const HISTORY_ENTITY_TYPES = [
   'Artifact',
   'Product',
   'ProductResearch',
+  'Department',
+  'Employee',
+  'EmployeePersonal',
 ] as const;
 export type HistoryEntityType = (typeof HISTORY_ENTITY_TYPES)[number];
 
@@ -75,5 +78,7 @@ export const historyQuerySchema = z.object({
 export type HistoryQuery = z.infer<typeof historyQuerySchema>;
 
 /** The organization-wide audit trail can also be narrowed to one project. */
-export const auditQuerySchema = historyQuerySchema.extend({ projectKey: z.string().max(20).optional() });
+export const auditQuerySchema = historyQuerySchema.extend({
+  projectKey: z.string().max(20).optional(),
+});
 export type AuditQuery = z.infer<typeof auditQuerySchema>;

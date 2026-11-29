@@ -257,6 +257,12 @@ export class MembershipsService {
       await tx.projectMember.deleteMany({
         where: { organizationId, userId: target.userId },
       });
+      // The HR record belongs to the organization and stays (they may simply have left), but it is no longer
+      // linked to the account — so the person loses access to its personal section.
+      await tx.employee.updateMany({
+        where: { organizationId, userId: target.userId },
+        data: { userId: null },
+      });
     });
   }
 

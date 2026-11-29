@@ -146,6 +146,23 @@ flowchart LR
     H --> J["Ghi ActivityLog + cập nhật streak/huy hiệu"]
 ```
 
+### 1.16 Nhân sự và sơ đồ tổ chức (HR)
+
+Ba bảng tenant-scoped, đều trong `AUDITED`:
+
+| Bảng | Vai trò | Ghi chú |
+|---|---|---|
+| `departments` | Cây phòng ban (`parentId` tự tham chiếu), `headId` → `employees`, `code` duy nhất trong tổ chức | Không xoá được khi còn phòng con/người (service trả 409); FK `SET NULL` chỉ là chốt chặn cho cascade xoá tổ chức. |
+| `employees` | Hồ sơ nhân sự, **độc lập với `users`**: `userId` tuỳ chọn, duy nhất theo `(organizationId, userId)`; `managerId` tự tham chiếu; `employeeCode` duy nhất | Thông tin công việc — mọi thành viên đọc được. |
+| `employee_personal` | 1-1 với `employees` (cascade): thông tin cá nhân và giấy tờ | Tách bảng để danh sách/sơ đồ **không bao giờ** vô tình chọn trúng dữ liệu cá nhân. |
+
+- **Phân quyền:** `GET departments`, `GET employees[/:id]` — mọi thành viên. Ghi phòng ban/hồ sơ, `POST employees/sync-members` — `@Roles('OWNER','ADMIN')`. `GET/PUT employees/:id/personal` — kiểm tra trong service (`canAccessPersonal`): OWNER/ADMIN hoặc `employee.userId === người gọi`; không ghi `ActivityLog` (dòng hoạt động ai cũng đọc được).
+- **Mã hoá:** `idNumber`, `taxCode`, `socialInsuranceNumber`, `bankAccountNumber` được mã hoá AES-256-GCM (`modules/hr/pii-crypto.ts`, định dạng `v1:base64(iv|tag|ciphertext)`, IV ngẫu nhiên mỗi lần) bằng `PII_ENCRYPTION_KEY` (64 ký tự hex). Thiếu khoá: ghi các trường này trả 400, đọc trả `null` kèm `identityAvailable:false`; phần còn lại vẫn chạy. Mục đích: bản dump/bản sao lưu ngoài máy (Google Drive) không lộ số giấy tờ. **Mất khoá là mất dữ liệu đó**, kể cả khi khôi phục từ sao lưu — khoá phải được cất giữ ngoài máy chủ.
+- **Lịch sử:** mọi trường của `EmployeePersonal` là `bulky` → lịch sử chỉ ghi "đã đổi", snapshot tạo/xoá không chứa giá trị. `Department`/`Employee`/`EmployeePersonal` có `projectId = null` nên hiện ở nhật ký kiểm toán tổ chức.
+- **Ràng buộc cây:** `wouldCreateCycle()` (`org-tree.ts`, hàm thuần có test) chặn phòng ban nằm dưới chính nó/con cháu và quản lý trực tiếp vòng lặp. Phía web, `features/hr/org-chart.ts` dựng cây (chịu được dữ liệu lỗi: cha không tồn tại, vòng lặp) và lọc lựa chọn hợp lệ trong form.
+- **Vòng đời tài khoản:** gỡ thành viên khỏi tổ chức (`MembershipsService.removeMember`) và xoá tài khoản (`PrivacyService.deleteAccount`) chỉ gỡ `employees.userId`, giữ hồ sơ của tổ chức. Xuất dữ liệu: tổ chức gồm `departments` + `employees` (kèm `personal` đã giải mã); cá nhân gồm `hrRecords`.
+- **Giao diện:** `features/hr` (sơ đồ vẽ bằng `<ul>` lồng nhau + CSS `.org-tree` trong `globals.css`, không thêm thư viện); route `app/[locale]/[orgSlug]/people`. Dữ liệu cá nhân dùng `gcTime: 0` để không nằm lại trong cache khi rời trang.
+
 ### 1.15 Sản phẩm/Dịch vụ (Product) và Nghiên cứu & Thiết kế
 
 `products` (tenant-scoped, duy nhất theo `(organizationId, key)`; `key` là không gian tên riêng, không đụng `Project.key`) và `product_research` (tenant-scoped, 1-1 với `Product` qua `productId @unique`). Sản phẩm là **thực thể cấp tổ chức**, không thuộc dự án nào; ngược lại `projects.productId` (tuỳ chọn, FK `ON DELETE SET NULL`, có chỉ mục) đánh dấu dự án được tạo ra để triển khai sản phẩm đó.
@@ -331,10 +348,13 @@ Vai trò hiệu lực (xem trên) so với các nhóm `@Roles(...)`. Bảng dư�
 | **Phê duyệt** điều lệ và phạm vi | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Tạo/sửa sản phẩm, soạn văn bản nghiên cứu & thiết kế, tạo dự án triển khai từ sản phẩm | ✓ | ✓ | ✓ | ✗ | ✗ |
 | **Phê duyệt** văn bản nghiên cứu & thiết kế của sản phẩm | ✓ | ✓ | ✗ | ✗ | ✗ |
+| Xem sơ đồ tổ chức, phòng ban, thông tin công việc của nhân sự | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tạo/sửa/xoá phòng ban và hồ sơ nhân sự | ✓ | ✓ | ✗ | ✗ | ✗ |
+| Xem/sửa thông tin cá nhân của **người khác** (của chính mình: mọi vai trò) | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Mời/đổi vai trò/xoá thành viên, đổi tên tổ chức | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Lưu trữ / khôi phục tổ chức | ✓ | ✗ | ✗ | ✗ | ✗ |
 
-Ghi chú: hai dòng về sản phẩm được kiểm chứng bởi các test tích hợp "Products" và "Product research & spawning a project" (Member bị chặn tạo/sửa, PM bị chặn phê duyệt), chưa nằm trong test ma trận 5 vai trò. Vai trò dự án (`ProjectMember`) thay thế vai trò tổ chức trong phạm vi dự án đó; sản phẩm không thuộc dự án nên luôn xét theo vai trò tổ chức. Người ngoài tổ chức nhận `403` ở mọi route. Giao diện ẩn/vô hiệu hoá các nút mà vai trò hiện tại không làm được (`usePermissions`, `packages/shared-types/src/common/permissions.ts`), nhưng **API luôn là nơi quyết định** — ẩn nút chỉ là tiện lợi.
+Ghi chú: hai dòng về sản phẩm được kiểm chứng bởi các test tích hợp "Products" và "Product research & spawning a project" (Member bị chặn tạo/sửa, PM bị chặn phê duyệt), chưa nằm trong test ma trận 5 vai trò; tương tự ba dòng nhân sự được kiểm chứng bởi các test "HR: departments and the organization chart" và "HR: personal and identity information". Vai trò dự án (`ProjectMember`) thay thế vai trò tổ chức trong phạm vi dự án đó; sản phẩm không thuộc dự án nên luôn xét theo vai trò tổ chức. Người ngoài tổ chức nhận `403` ở mọi route. Giao diện ẩn/vô hiệu hoá các nút mà vai trò hiện tại không làm được (`usePermissions`, `packages/shared-types/src/common/permissions.ts`), nhưng **API luôn là nơi quyết định** — ẩn nút chỉ là tiện lợi.
 
 ### 2.5 Đồ thị phụ thuộc module (backend)
 
@@ -539,7 +559,7 @@ Kết quả rà soát phân quyền (2026-09-20) và các quy tắc đã đưa v
 
 ### 5.1 Quyền riêng tư: xuất và xoá dữ liệu
 
-`PrivacyService` (`modules/privacy`): `GET users/me/export` (dữ liệu của chính người dùng, không có băm mật khẩu), `GET organizations/:org/export` (Owner/Admin: dự án, công việc + người phụ trách, phụ thuộc, bình luận, rủi ro, điều lệ, phạm vi, tài liệu, giao phẩm, từ điển WBS, artifact, sản phẩm, văn bản nghiên cứu & thiết kế, nhật ký), `DELETE users/me` (cần mật khẩu), `DELETE organizations/:org` (chỉ Owner, cần mật khẩu; một dòng `Organization` bị xoá kéo theo mọi bảng con nhờ cascade). Xoá tài khoản là **ẩn danh hoá** chứ không xoá dòng `User`: nhiều bản ghi của người khác trỏ tới người dùng (bình luận, nhật ký, chủ giao phẩm…) và ràng buộc khoá ngoại/cascade sẽ xoá lây nội dung chung. Trong một transaction: xoá tổ chức chỉ có người này; gỡ membership/project role/assignee; xoá điểm, huy hiệu, nhiệm vụ, mã Telegram, refresh/auth token; đổi email thành `deleted-<id>@deleted.invalid`, tên thành "Người dùng đã xoá", huỷ mật khẩu. Bị chặn (409) nếu người đó là Owner duy nhất của tổ chức còn người khác. Vai trò Owner giờ cấp được (`PATCH members/:id`), nhưng **chỉ Owner** làm được.
+`PrivacyService` (`modules/privacy`): `GET users/me/export` (dữ liệu của chính người dùng, không có băm mật khẩu), `GET organizations/:org/export` (Owner/Admin: dự án, công việc + người phụ trách, phụ thuộc, bình luận, rủi ro, điều lệ, phạm vi, tài liệu, giao phẩm, từ điển WBS, artifact, sản phẩm, văn bản nghiên cứu & thiết kế, phòng ban, hồ sơ nhân sự kèm thông tin cá nhân đã giải mã, nhật ký); bản xuất cá nhân có thêm các hồ sơ nhân sự gắn với tài khoản, `DELETE users/me` (cần mật khẩu), `DELETE organizations/:org` (chỉ Owner, cần mật khẩu; một dòng `Organization` bị xoá kéo theo mọi bảng con nhờ cascade). Xoá tài khoản là **ẩn danh hoá** chứ không xoá dòng `User`: nhiều bản ghi của người khác trỏ tới người dùng (bình luận, nhật ký, chủ giao phẩm…) và ràng buộc khoá ngoại/cascade sẽ xoá lây nội dung chung. Trong một transaction: xoá tổ chức chỉ có người này; gỡ membership/project role/assignee; xoá điểm, huy hiệu, nhiệm vụ, mã Telegram, refresh/auth token; đổi email thành `deleted-<id>@deleted.invalid`, tên thành "Người dùng đã xoá", huỷ mật khẩu. Bị chặn (409) nếu người đó là Owner duy nhất của tổ chức còn người khác. Vai trò Owner giờ cấp được (`PATCH members/:id`), nhưng **chỉ Owner** làm được.
 
 Các điểm đã biết, chưa xử lý (ghi nhận để quyết định trước GTM):
 - Mọi thành viên tổ chức (kể cả Viewer) **đọc được mọi dự án** trong tổ chức; chưa có dự án riêng tư.

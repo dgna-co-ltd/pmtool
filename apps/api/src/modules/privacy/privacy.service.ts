@@ -6,6 +6,8 @@ import {
 import * as argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PiiCrypto } from '../hr/pii-crypto';
+import { toEmployeeDto, toEmployeePersonalDto } from '../hr/hr.mapper';
 
 const DELETED_NAME = 'Người dùng đã xoá';
 
@@ -36,7 +38,10 @@ async function assertIdentity(
 /** Data portability (export) and the right to erasure, for people and for organizations. */
 @Injectable()
 export class PrivacyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly crypto: PiiCrypto,
+  ) {}
 
   /** Everything PMTool holds about one person, across all their organizations. */
   async exportUser(userId: string) {
@@ -51,6 +56,7 @@ export class PrivacyService {
       badges,
       quests,
       activity,
+      hrRecords,
     ] = await Promise.all([
       db.membership.findMany({
         where: { userId },
@@ -92,6 +98,13 @@ export class PrivacyService {
           createdAt: true,
         },
       }),
+      db.employee.findMany({
+        where: { userId },
+        include: {
+          personal: true,
+          organization: { select: { name: true, slug: true } },
+        },
+      }),
     ]);
 
     return {
@@ -128,6 +141,12 @@ export class PrivacyService {
       badges,
       quests,
       activity,
+      // The HR records organizations keep about this person, personal section included (decrypted).
+      hrRecords: hrRecords.map(({ personal, organization, ...e }) => ({
+        organization: organization.name,
+        ...toEmployeeDto(e),
+        personal: toEmployeePersonalDto(e.id, personal, this.crypto),
+      })),
     };
   }
 
@@ -152,6 +171,8 @@ export class PrivacyService {
       artifacts,
       products,
       productResearch,
+      departments,
+      employees,
       activity,
     ] = await Promise.all([
       db.organization.findUniqueOrThrow({ where: { id: organizationId } }),
@@ -184,6 +205,8 @@ export class PrivacyService {
       db.artifact.findMany({ where }),
       db.product.findMany({ where }),
       db.productResearch.findMany({ where }),
+      db.department.findMany({ where }),
+      db.employee.findMany({ where, include: { personal: true } }),
       db.activityLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -228,6 +251,13 @@ export class PrivacyService {
       artifacts,
       products,
       productResearch,
+      departments,
+      employees: employees.map(({ personal, ...e }) => ({
+        ...toEmployeeDto(e),
+        personal: personal
+          ? toEmployeePersonalDto(e.id, personal, this.crypto)
+          : null,
+      })),
       activity,
     };
   }
@@ -291,6 +321,11 @@ export class PrivacyService {
       await tx.refreshToken.deleteMany({ where: { userId } });
       await tx.authToken.deleteMany({ where: { userId } });
       await tx.stakeholder.updateMany({
+        where: { userId },
+        data: { userId: null },
+      });
+      // HR records are the organizations' own; deleting the account only unlinks them.
+      await tx.employee.updateMany({
         where: { userId },
         data: { userId: null },
       });

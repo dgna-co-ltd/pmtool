@@ -56,6 +56,9 @@ describe('MembershipsService', () => {
       projectMember: {
         deleteMany: ReturnType<typeof vi.fn>;
       };
+      employee: {
+        updateMany: ReturnType<typeof vi.fn>;
+      };
       $transaction: ReturnType<typeof vi.fn>;
     };
   };
@@ -79,6 +82,9 @@ describe('MembershipsService', () => {
         },
         projectMember: {
           deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+        employee: {
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
         },
         $transaction: vi.fn((cb: (tx: unknown) => unknown) => cb(prisma.db)),
       },
@@ -167,6 +173,19 @@ describe('MembershipsService', () => {
 
       expect(prisma.db.projectMember.deleteMany).toHaveBeenCalledWith({
         where: { organizationId: 'org_1', userId: member.userId },
+      });
+    });
+
+    it("keeps the removed user's HR record but unlinks it from their account", async () => {
+      const member = makeMembership({ role: 'MEMBER' });
+      prisma.db.membership.findUnique.mockResolvedValue(member);
+      prisma.db.membership.delete.mockResolvedValue(member);
+
+      await service.removeMember('org_1', member.id, 'OWNER');
+
+      expect(prisma.db.employee.updateMany).toHaveBeenCalledWith({
+        where: { organizationId: 'org_1', userId: member.userId },
+        data: { userId: null },
       });
     });
   });

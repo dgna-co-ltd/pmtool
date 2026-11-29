@@ -99,6 +99,30 @@ export const AUDITED: Record<string, AuditModel> = {
       'constraints',
     ],
   },
+  Department: { type: 'Department', ignore: ['orderIndex'] },
+  Employee: { type: 'Employee' },
+  // Personal and identity data: the trail keeps only who changed which field and when — never a value.
+  EmployeePersonal: {
+    type: 'EmployeePersonal',
+    ignore: ['updatedById'],
+    bulky: [
+      'dateOfBirth',
+      'gender',
+      'address',
+      'personalPhone',
+      'personalEmail',
+      'emergencyContactName',
+      'emergencyContactRelation',
+      'emergencyContactPhone',
+      'idNumber',
+      'idIssueDate',
+      'idIssuePlace',
+      'taxCode',
+      'socialInsuranceNumber',
+      'bankAccountNumber',
+      'bankName',
+    ],
+  },
 };
 
 const MAX_TEXT = 300;

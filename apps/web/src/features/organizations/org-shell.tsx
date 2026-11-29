@@ -115,6 +115,25 @@ function ProductsIcon() {
   );
 }
 
+function PeopleIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="9" y="2" width="6" height="5" rx="1" />
+      <rect x="2" y="16" width="6" height="5" rx="1" />
+      <rect x="16" y="16" width="6" height="5" rx="1" />
+      <path d="M12 7v5M5 16v-4h14v4" />
+    </svg>
+  );
+}
+
 function LeaderboardIcon() {
   return (
     <svg
@@ -241,6 +260,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
     { href: `/${orgSlug}/my-tasks`, label: tNav('myTasks'), icon: <MyTasksIcon /> },
     { href: `/${orgSlug}/projects`, label: tNav('projects'), icon: <ProjectsIcon /> },
     { href: `/${orgSlug}/products`, label: tNav('products'), icon: <ProductsIcon /> },
+    { href: `/${orgSlug}/people`, label: tNav('people'), icon: <PeopleIcon /> },
     { href: `/${orgSlug}/leaderboard`, label: tNav('leaderboard'), icon: <LeaderboardIcon /> },
     // The organization-wide audit trail is for owners and admins.
     ...(role !== undefined && canSponsor

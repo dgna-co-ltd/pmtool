@@ -81,6 +81,22 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export const PRODUCT_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
+export const EMPLOYMENT_STATUSES = ['ACTIVE', 'ON_LEAVE', 'TERMINATED'] as const;
+export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
+
+export const CONTRACT_TYPES = [
+  'PROBATION',
+  'FIXED_TERM',
+  'INDEFINITE',
+  'PART_TIME',
+  'INTERNSHIP',
+  'SERVICE',
+] as const;
+export type ContractType = (typeof CONTRACT_TYPES)[number];
+
+export const GENDERS = ['MALE', 'FEMALE', 'OTHER'] as const;
+export type Gender = (typeof GENDERS)[number];
+
 export const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE', 'BLOCKED'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 

@@ -417,7 +417,7 @@ Dùng cho buổi **sprint review**: nhìn lại sprint đã cam kết gì, giao 
 
 ## 33. Lịch sử thay đổi và nhật ký kiểm toán
 
-Hệ thống **tự động ghi lại mọi thay đổi** của các phần chính: công việc, dự án, rủi ro/vấn đề, giao phẩm, bên liên quan, tài liệu, điều lệ, phạm vi, từ điển WBS, sprint, cột Kanban, artifact, phụ thuộc, người phụ trách, thành viên dự án, tổ chức, sản phẩm/dịch vụ và văn bản nghiên cứu & thiết kế của sản phẩm. Không cần làm gì thêm — phần nào được thêm về sau cũng có lịch sử.
+Hệ thống **tự động ghi lại mọi thay đổi** của các phần chính: công việc, dự án, rủi ro/vấn đề, giao phẩm, bên liên quan, tài liệu, điều lệ, phạm vi, từ điển WBS, sprint, cột Kanban, artifact, phụ thuộc, người phụ trách, thành viên dự án, tổ chức, sản phẩm/dịch vụ và văn bản nghiên cứu & thiết kế của sản phẩm, phòng ban, hồ sơ nhân sự và thông tin cá nhân của nhân sự (riêng thông tin cá nhân chỉ ghi trường nào đổi, không ghi giá trị). Không cần làm gì thêm — phần nào được thêm về sau cũng có lịch sử.
 
 - **Ghi gì:** ai làm, lúc nào, tạo/sửa/xoá, và với việc sửa là **từng trường trước → sau** (ví dụ "Trạng thái: Đã xác định → Đang xử lý"). Với mục **đã xoá**, nội dung của nó vẫn còn trong lịch sử. Nội dung dài (mô tả, điều lệ, phạm vi, artifact) chỉ ghi "đã thay đổi", **không lưu nguyên văn** trong lịch sử.
 - **Xem lịch sử của một mục:** bấm **Lịch sử** trên dòng của rủi ro, giao phẩm, bên liên quan, tài liệu; ở đầu trang Điều lệ và Phạm vi; trên thẻ sprint; và ở cuối trang chi tiết công việc (gồm cả thay đổi người phụ trách, phụ thuộc, từ điển WBS của công việc đó).
@@ -447,3 +447,18 @@ Mục **Sản phẩm** ở thanh bên quản lý các sản phẩm/dịch vụ c
 - **Tab Dự án — tạo dự án triển khai:** nút **Tạo dự án triển khai** chỉ bật khi văn bản Nghiên cứu & Thiết kế **đã được phê duyệt**. Dự án tạo ra là một dự án bình thường (công việc, Gantt, điều lệ…), được liệt kê trong tab này. Một sản phẩm có thể có nhiều dự án.
 - **Lịch sử:** thay đổi của sản phẩm và văn bản nghiên cứu được ghi lại, xem trong **Nhật ký kiểm toán** của tổ chức (Owner/Admin). Nội dung dài của văn bản chỉ ghi "đã thay đổi".
 - **Chưa có:** lưu trữ sản phẩm từ giao diện, phân quyền riêng theo từng sản phẩm, và nút Lịch sử ngay trên trang sản phẩm.
+
+## 36. Nhân sự và sơ đồ tổ chức
+
+Mục **Nhân sự** ở thanh bên gồm ba tab: **Sơ đồ tổ chức**, **Nhân sự** và **Phòng ban**.
+
+- **Ai làm được gì:** mọi thành viên tổ chức xem được sơ đồ và **thông tin công việc** của mọi người. Chỉ **Chủ sở hữu và Quản trị viên** tạo/sửa/xoá phòng ban và hồ sơ (kể cả PM cũng không). **Thông tin cá nhân** chỉ Chủ sở hữu, Quản trị viên và **chính người đó** xem và sửa được.
+- **Phòng ban:** tạo cây nhiều cấp (ví dụ Ban Giám đốc › Khối Công nghệ › Nhóm Backend), mỗi phòng có mã (tuỳ chọn, không trùng), mô tả, **trực thuộc** và **trưởng phòng**. Không đặt được một phòng vào bên trong chính nó hay phòng con của nó. Phòng ban còn phòng con hoặc còn người thì không xoá được — chuyển họ đi trước.
+- **Hồ sơ nhân sự:** không bắt buộc người đó dùng PMTool. Bấm **Thêm nhân sự** để tạo hồ sơ (họ tên, mã NV, chức danh, phòng ban, quản lý trực tiếp, email/điện thoại công việc, ngày vào/nghỉ, loại hợp đồng, trạng thái Đang làm việc / Tạm nghỉ / Đã nghỉ việc). **Thêm từ thành viên** tạo một lần hồ sơ cho mọi thành viên tổ chức chưa có, điền sẵn tên và email.
+- **Gắn tài khoản:** chọn **Tài khoản PMTool** trong hồ sơ để người đó thấy nút **Hồ sơ của tôi** và tự cập nhật thông tin cá nhân. Mỗi tài khoản gắn với tối đa một hồ sơ. Khi một người bị xoá khỏi tổ chức hoặc xoá tài khoản, hồ sơ vẫn được giữ (thuộc về tổ chức) nhưng không còn gắn với tài khoản.
+- **Quản lý trực tiếp:** không chọn được chính người đó hay một người cấp dưới của họ (tránh vòng lặp). Xoá một hồ sơ thì cấp dưới của người đó không còn quản lý trực tiếp và phòng ban họ làm trưởng không còn trưởng phòng.
+- **Sơ đồ tổ chức:** chuyển giữa **Theo phòng ban** (mỗi ô là một phòng: trưởng phòng, tổng số người kể cả phòng con, bấm **Xem thành viên**) và **Theo quản lý trực tiếp** (ai báo cáo cho ai). Người đã nghỉ việc được ẩn, bật **Hiện người đã nghỉ** để xem. Sơ đồ rộng thì cuộn ngang.
+- **Thông tin cá nhân:** ngày sinh, giới tính, điện thoại/email cá nhân, địa chỉ, liên hệ khẩn cấp, số CCCD/hộ chiếu (ngày, nơi cấp), mã số thuế, số BHXH, số tài khoản và ngân hàng. Số giấy tờ và số tài khoản hiển thị dạng che (chỉ 4 số cuối), bấm **Hiện** để xem đầy đủ; chúng được **mã hoá** trong cơ sở dữ liệu. Nếu máy chủ chưa cấu hình khoá mã hoá, nhóm "Giấy tờ & tài khoản" không lưu và không xem được (các phần khác vẫn dùng bình thường).
+- **Xuất dữ liệu:** bản xuất tổ chức (Owner/Admin) gồm phòng ban và hồ sơ kèm thông tin cá nhân; bản xuất dữ liệu cá nhân của mỗi người gồm các hồ sơ nhân sự gắn với tài khoản của họ.
+- **Lưu ý pháp lý:** thông tin cá nhân (đặc biệt số tài khoản ngân hàng) thuộc phạm vi Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Tổ chức dùng tính năng này cần có căn cứ xử lý (hợp đồng lao động, sự đồng ý) và thông báo cho người lao động.
+- **Chưa có:** lương/phụ cấp, chấm công, nghỉ phép, tải tệp hợp đồng/ảnh giấy tờ, nhập hồ sơ hàng loạt từ CSV, kéo thả trên sơ đồ.

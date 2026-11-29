@@ -83,6 +83,12 @@ infra/            docker-compose cho Postgres + Redis (dev)
 - **Văn bản Nghiên cứu & Thiết kế** (một bản mỗi sản phẩm): bối cảnh, kết quả nghiên cứu, phương án đề xuất, phương án khác đã xem xét, tiến độ/ngân sách tóm tắt, giả định, ràng buộc, nhà tài trợ, chủ sản phẩm. PM trở lên soạn, Owner/Admin phê duyệt; sửa sau khi duyệt tự quay về bản nháp (giống Điều lệ)
 - **Tạo dự án triển khai** từ sản phẩm chỉ khi văn bản đã được phê duyệt; dự án tạo ra là dự án bình thường, mang `productId` để truy ngược về sản phẩm
 
+**Nhân sự & sơ đồ tổ chức:**
+- Mục **Nhân sự** ở thanh bên: **sơ đồ tổ chức** xem theo phòng ban (cây nhiều cấp, trưởng phòng, số người) hoặc theo quan hệ báo cáo (quản lý trực tiếp); danh sách nhân sự có tìm kiếm/lọc; quản lý phòng ban
+- **Hồ sơ nhân sự** độc lập với tài khoản PMTool (gắn tuỳ chọn với một thành viên; thêm nhanh hồ sơ cho mọi thành viên): mã NV, chức danh, phòng ban, quản lý trực tiếp, liên hệ công việc, ngày vào/nghỉ, loại hợp đồng, trạng thái
+- **Thông tin cá nhân & giấy tờ** (ngày sinh, địa chỉ, liên hệ khẩn cấp, CCCD, MST, BHXH, tài khoản ngân hàng): chỉ Owner/Admin và chính người đó xem/sửa; số giấy tờ và tài khoản **mã hoá AES-256-GCM** khi lưu (cần `PII_ENCRYPTION_KEY`), lịch sử thay đổi chỉ ghi "đã đổi", không lưu giá trị
+- Thông tin công việc mọi thành viên xem được; chỉ Owner/Admin tạo/sửa/xoá phòng ban và hồ sơ
+
 **Hoàn thiện sản phẩm cho giai đoạn miễn phí:** giới hạn tốc độ + hạn mức AI/tổ chức, quên mật khẩu, xác minh email, email mời thành viên (SMTP tuỳ chọn) — xem [docs/gtm.md](docs/gtm.md#40-thứ-tự-thực-hiện-giai-đoạn-miễn-phí) cho thứ tự các hạng mục còn lại. Biến môi trường mới nằm trong `apps/api/.env.example` (mục *Free-tier abuse and cost controls* và SMTP).
 
 **Dữ liệu & quyền riêng tư:** xuất dữ liệu cá nhân và dữ liệu tổ chức (JSON), xoá tài khoản (ẩn danh hoá, giữ nội dung chung), chuyển quyền Owner, trang Điều khoản/Chính sách quyền riêng tư công khai. Web cần `NEXT_PUBLIC_OPERATOR_NAME` và `NEXT_PUBLIC_CONTACT_EMAIL` (xem `apps/web/.env.example`); nội dung pháp lý cần được tư vấn pháp lý rà soát trước khi mở đăng ký công khai.

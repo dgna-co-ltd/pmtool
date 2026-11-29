@@ -21,6 +21,7 @@ import { TelegramModule } from './modules/telegram/telegram.module';
 import { CharterModule } from './modules/charter/charter.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ProductResearchModule } from './modules/product-research/product-research.module';
+import { HrModule } from './modules/hr/hr.module';
 import { ScopeModule } from './modules/scope/scope.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { HistoryModule } from './modules/history/history.module';
@@ -64,6 +65,7 @@ import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor
     CharterModule,
     ProductsModule,
     ProductResearchModule,
+    HrModule,
     ScopeModule,
     RateLimitModule,
     MailModule,

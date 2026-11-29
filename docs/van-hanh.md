@@ -116,7 +116,8 @@ Chưa có sẵn: metrics/dashboards, log tập trung, tracing. Bổ sung khi lư
 
 ## 7. Bảo mật vận hành
 
-- Bí mật (`JWT_*`, `POSTGRES_PASSWORD`, khoá bên thứ ba) chỉ nằm trong `infra/.env.prod` trên máy chủ (quyền `600`), **không** commit. Đổi `JWT_*_SECRET` sẽ đăng xuất mọi người dùng.
+- Bí mật (`JWT_*`, `POSTGRES_PASSWORD`, `PII_ENCRYPTION_KEY`, khoá bên thứ ba) chỉ nằm trong `infra/.env.prod` trên máy chủ (quyền `600`), **không** commit. Đổi `JWT_*_SECRET` sẽ đăng xuất mọi người dùng.
+- `PII_ENCRYPTION_KEY` mã hoá số giấy tờ/tài khoản ngân hàng của nhân sự. Bản sao lưu cơ sở dữ liệu **không** chứa khoá: phải giữ một bản khoá ở nơi khác (trình quản lý mật khẩu) — mất khoá là mất các số đó. **Không đổi khoá** khi đã có dữ liệu (chưa có công cụ mã hoá lại).
 - Chỉ mở cổng 80/443 ra ngoài; Postgres và Redis không publish cổng.
 - Bật cập nhật bảo mật tự động của hệ điều hành và cập nhật image định kỳ (`docker compose pull` + `up -d --build`).
 - Giới hạn tốc độ nằm trong bộ nhớ tiến trình `api`: chạy **một** bản `api`. Nếu cần nhiều bản, chuyển bộ đếm sang Redis trước.

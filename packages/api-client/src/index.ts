@@ -26,3 +26,4 @@ export * from './hooks/deliverables';
 export * from './hooks/sprints';
 export * from './hooks/reports';
 export * from './hooks/history';
+export * from './hooks/hr';

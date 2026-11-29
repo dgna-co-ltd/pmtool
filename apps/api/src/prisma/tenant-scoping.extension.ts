@@ -37,6 +37,9 @@ const TENANT_SCOPED_MODELS = new Set([
   'OrgJoinRequest',
   'Product',
   'ProductResearch',
+  'Department',
+  'Employee',
+  'EmployeePersonal',
 ]);
 
 const FILTERABLE_READ_OPS = new Set([

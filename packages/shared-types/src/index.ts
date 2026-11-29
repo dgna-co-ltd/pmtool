@@ -17,6 +17,7 @@ export * from './integrations/schemas';
 export * from './charter/schemas';
 export * from './products/schemas';
 export * from './products/research-schemas';
+export * from './hr/schemas';
 export * from './stakeholders/schemas';
 export * from './documents/schemas';
 export * from './artifacts/schemas';

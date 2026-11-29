@@ -54,6 +54,17 @@ export const envSchema = z.object({
   // Comma-separated emails allowed to read/triage in-app feedback (GET/PATCH /feedback).
   // Anyone signed in can still submit feedback (POST /feedback).
   FEEDBACK_ADMIN_EMAILS: z.string().optional(),
+  // 32-byte key (64 hex chars, `openssl rand -hex 32`) that encrypts employees' identity numbers (CCCD, tax code,
+  // social insurance, bank account) at rest. Unset: those fields can be neither saved nor read; the rest of HR works.
+  // Losing it makes the stored numbers unrecoverable — keep a copy outside the server.
+  PII_ENCRYPTION_KEY: z
+    .string()
+    .regex(
+      /^[0-9a-fA-F]{64}$/,
+      'must be 64 hex characters (openssl rand -hex 32)',
+    )
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

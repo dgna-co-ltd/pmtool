@@ -238,7 +238,8 @@
     "myTasks": "Việc của tôi",
     "audit": "Nhật ký kiểm toán",
     "feedback": "Góp ý",
-    "products": "Sản phẩm/Dịch vụ"
+    "products": "Sản phẩm/Dịch vụ",
+    "people": "Nhân sự"
   },
   "projects": {
     "list": {
@@ -570,7 +571,9 @@
       "ProjectDocument": "tài liệu",
       "Artifact": "artifact",
       "Product": "sản phẩm/dịch vụ",
-      "ProductResearch": "nghiên cứu & thiết kế sản phẩm"
+      "ProductResearch": "nghiên cứu & thiết kế sản phẩm",
+      "Department": "phòng ban",
+      "Employee": "hồ sơ nhân sự"
     },
     "action": {
       "created": "đã tạo",
@@ -1644,7 +1647,10 @@
       "Sprint": "Sprint",
       "Artifact": "Artifact",
       "Product": "Sản phẩm/Dịch vụ",
-      "ProductResearch": "Nghiên cứu & Thiết kế"
+      "ProductResearch": "Nghiên cứu & Thiết kế",
+      "Department": "Phòng ban",
+      "Employee": "Hồ sơ nhân sự",
+      "EmployeePersonal": "Thông tin cá nhân"
     },
     "fields": {
       "background": "Bối cảnh",
@@ -1727,7 +1733,32 @@
       "lagDays": "Độ trễ (ngày)",
       "htmlContent": "Nội dung",
       "submittedAt": "Nộp lúc",
-      "reviewedAt": "Nghiệm thu lúc"
+      "reviewedAt": "Nghiệm thu lúc",
+      "jobTitle": "Chức danh",
+      "employeeCode": "Mã nhân viên",
+      "departmentId": "Phòng ban",
+      "managerId": "Quản lý trực tiếp",
+      "workEmail": "Email công việc",
+      "workPhone": "Điện thoại công việc",
+      "contractType": "Loại hợp đồng",
+      "parentId": "Trực thuộc",
+      "headId": "Trưởng phòng",
+      "code": "Mã",
+      "dateOfBirth": "Ngày sinh",
+      "gender": "Giới tính",
+      "address": "Địa chỉ",
+      "personalPhone": "Điện thoại cá nhân",
+      "personalEmail": "Email cá nhân",
+      "emergencyContactName": "Người liên hệ khẩn cấp",
+      "emergencyContactRelation": "Quan hệ",
+      "emergencyContactPhone": "Điện thoại khẩn cấp",
+      "idNumber": "Số CCCD/hộ chiếu",
+      "idIssueDate": "Ngày cấp",
+      "idIssuePlace": "Nơi cấp",
+      "taxCode": "Mã số thuế",
+      "socialInsuranceNumber": "Số BHXH",
+      "bankAccountNumber": "Số tài khoản",
+      "bankName": "Ngân hàng"
     },
     "values": {
       "TODO": "Cần làm",
@@ -1837,5 +1868,155 @@
     },
     "tabChanges": "Thay đổi dữ liệu",
     "tabLogins": "Đăng nhập"
+  },
+  "hr": {
+    "title": "Nhân sự",
+    "subtitle": "Sơ đồ tổ chức, phòng ban và hồ sơ nhân sự",
+    "tabs": {
+      "chart": "Sơ đồ tổ chức",
+      "employees": "Nhân sự",
+      "departments": "Phòng ban"
+    },
+    "myProfile": "Hồ sơ của tôi",
+    "chart": {
+      "byDepartment": "Theo phòng ban",
+      "byManager": "Theo quản lý trực tiếp",
+      "showFormer": "Hiện người đã nghỉ",
+      "unassigned": "Chưa thuộc phòng ban",
+      "people": "{count, plural, =0 {Chưa có ai} other {# người}}",
+      "noHead": "Chưa có trưởng phòng",
+      "expand": "Xem thành viên",
+      "collapse": "Thu gọn",
+      "empty": "Chưa có phòng ban hay nhân sự nào.",
+      "emptyAdminHint": "Tạo phòng ban ở tab Phòng ban, và thêm nhân sự (hoặc thêm nhanh từ thành viên tổ chức) ở tab Nhân sự.",
+      "directReports": "{count, plural, =0 {} other {# cấp dưới}}"
+    },
+    "employees": {
+      "add": "Thêm nhân sự",
+      "sync": "Thêm từ thành viên",
+      "synced": "{count, plural, =0 {Mọi thành viên đã có hồ sơ} other {Đã thêm # hồ sơ từ thành viên}}",
+      "search": "Tìm theo tên, mã, chức danh, email",
+      "allDepartments": "Mọi phòng ban",
+      "allStatuses": "Mọi trạng thái",
+      "noDepartment": "Chưa thuộc phòng ban",
+      "empty": "Chưa có hồ sơ nhân sự nào.",
+      "noMatch": "Không có ai khớp bộ lọc.",
+      "col": {
+        "name": "Họ tên",
+        "code": "Mã NV",
+        "title": "Chức danh",
+        "department": "Phòng ban",
+        "manager": "Quản lý trực tiếp",
+        "status": "Trạng thái"
+      },
+      "hasAccount": "Có tài khoản PMTool"
+    },
+    "employeeForm": {
+      "createTitle": "Thêm nhân sự",
+      "editTitle": "Sửa thông tin công việc",
+      "fullName": "Họ và tên",
+      "employeeCode": "Mã nhân viên",
+      "jobTitle": "Chức danh",
+      "department": "Phòng ban",
+      "manager": "Quản lý trực tiếp",
+      "none": "— Không —",
+      "account": "Tài khoản PMTool",
+      "accountHint": "Gắn với một thành viên để người đó tự xem và cập nhật thông tin cá nhân của mình",
+      "noAccount": "— Không có tài khoản —",
+      "workEmail": "Email công việc",
+      "workPhone": "Điện thoại công việc",
+      "startDate": "Ngày vào làm",
+      "endDate": "Ngày nghỉ việc",
+      "contractType": "Loại hợp đồng",
+      "status": "Trạng thái",
+      "saved": "Đã lưu hồ sơ"
+    },
+    "contract": {
+      "PROBATION": "Thử việc",
+      "FIXED_TERM": "Xác định thời hạn",
+      "INDEFINITE": "Không xác định thời hạn",
+      "PART_TIME": "Bán thời gian",
+      "INTERNSHIP": "Thực tập",
+      "SERVICE": "Hợp đồng dịch vụ / cộng tác"
+    },
+    "status": {
+      "ACTIVE": "Đang làm việc",
+      "ON_LEAVE": "Tạm nghỉ",
+      "TERMINATED": "Đã nghỉ việc"
+    },
+    "gender": {
+      "MALE": "Nam",
+      "FEMALE": "Nữ",
+      "OTHER": "Khác"
+    },
+    "detail": {
+      "back": "Danh sách nhân sự",
+      "work": "Thông tin công việc",
+      "edit": "Sửa",
+      "delete": "Xoá hồ sơ",
+      "deleteConfirm": "Xoá hồ sơ của {name}? Thông tin cá nhân đi kèm cũng bị xoá; cấp dưới của người này sẽ không còn quản lý trực tiếp. Không hoàn tác được.",
+      "deleted": "Đã xoá hồ sơ",
+      "reportsTo": "Báo cáo cho",
+      "directReports": "Cấp dưới trực tiếp",
+      "headOf": "Trưởng phòng của",
+      "notSet": "—",
+      "linkedAccount": "Tài khoản PMTool",
+      "notFound": "Không tìm thấy hồ sơ nhân sự."
+    },
+    "personal": {
+      "title": "Thông tin cá nhân",
+      "privacyNote": "Chỉ Chủ sở hữu, Quản trị viên và chính người này xem được phần này.",
+      "selfNote": "Đây là hồ sơ của bạn — bạn có thể tự cập nhật phần này.",
+      "basic": "Cá nhân",
+      "emergency": "Liên hệ khẩn cấp",
+      "identity": "Giấy tờ & tài khoản",
+      "identityNote": "Số giấy tờ, mã số thuế, số BHXH và số tài khoản được mã hoá khi lưu.",
+      "identityUnavailable": "Máy chủ chưa cấu hình khoá mã hoá (PII_ENCRYPTION_KEY) nên chưa lưu và chưa xem được nhóm thông tin này.",
+      "dateOfBirth": "Ngày sinh",
+      "gender": "Giới tính",
+      "address": "Địa chỉ",
+      "personalPhone": "Điện thoại cá nhân",
+      "personalEmail": "Email cá nhân",
+      "emergencyContactName": "Họ tên người liên hệ",
+      "emergencyContactRelation": "Quan hệ",
+      "emergencyContactPhone": "Điện thoại",
+      "idNumber": "Số CCCD / hộ chiếu",
+      "idIssueDate": "Ngày cấp",
+      "idIssuePlace": "Nơi cấp",
+      "taxCode": "Mã số thuế cá nhân",
+      "socialInsuranceNumber": "Số sổ BHXH",
+      "bankAccountNumber": "Số tài khoản ngân hàng",
+      "bankName": "Ngân hàng",
+      "show": "Hiện",
+      "hide": "Ẩn",
+      "edit": "Sửa",
+      "saved": "Đã lưu thông tin cá nhân",
+      "lastUpdated": "Cập nhật lần cuối {date}",
+      "empty": "Chưa có thông tin."
+    },
+    "departments": {
+      "add": "Thêm phòng ban",
+      "empty": "Chưa có phòng ban nào.",
+      "col": {
+        "name": "Phòng ban",
+        "code": "Mã",
+        "head": "Trưởng phòng",
+        "people": "Nhân sự"
+      },
+      "edit": "Sửa",
+      "delete": "Xoá",
+      "deleteConfirm": "Xoá phòng ban {name}?",
+      "deleted": "Đã xoá phòng ban",
+      "createTitle": "Thêm phòng ban",
+      "editTitle": "Sửa phòng ban",
+      "name": "Tên phòng ban",
+      "code": "Mã phòng ban",
+      "description": "Mô tả / chức năng nhiệm vụ",
+      "parent": "Trực thuộc",
+      "parentNone": "— Cấp cao nhất —",
+      "head": "Trưởng phòng",
+      "headNone": "— Chưa chọn —",
+      "saved": "Đã lưu phòng ban"
+    }
   }
 }

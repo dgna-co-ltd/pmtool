@@ -136,6 +136,8 @@ beforeAll(async () => {
   process.env.CORS_ORIGIN = 'http://localhost:3000';
   process.env.NODE_ENV = 'test';
   process.env.TELEGRAM_WEBHOOK_SECRET = 'integration-test-webhook-secret';
+  // A fixed key so employees' identity numbers can be stored (and checked to be stored encrypted).
+  process.env.PII_ENCRYPTION_KEY = 'ab'.repeat(32);
   // TELEGRAM_BOT_TOKEN is deliberately left unset: it disables the
   // real Telegram HTTP calls (webhook registration on boot, and the
   // link-code endpoint, which needs a live getMe call) — those aren't
@@ -5733,5 +5735,375 @@ describe('Products across organizations and in the audit trail', () => {
       ),
     ).toBe(true);
     expect(items.some((i) => i.entityType === 'ProductResearch')).toBe(true);
+  });
+});
+
+describe('HR: departments and the organization chart', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('lets only OWNER/ADMIN shape the chart, every member read it, and refuses loops and non-empty deletes', async () => {
+    const owner = await registerUser('HR Owner');
+    const org = await createOrg(owner.accessToken, 'HR Chart Org');
+    const pm = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'PM',
+      'HR PM',
+    );
+    const viewer = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'VIEWER',
+      'HR Viewer',
+    );
+    const depts = `${API_PREFIX}/organizations/${org.slug}/departments`;
+    const emps = `${API_PREFIX}/organizations/${org.slug}/employees`;
+
+    // Even a PM cannot change the chart.
+    await http().post(depts).set(asUser(pm)).send({ name: 'Nope' }).expect(403);
+    await http()
+      .post(emps)
+      .set(asUser(pm))
+      .send({ fullName: 'Nope' })
+      .expect(403);
+
+    const board = (
+      await http()
+        .post(depts)
+        .set(asUser(owner))
+        .send({ name: 'Ban Giám đốc', code: 'BGD' })
+        .expect(201)
+    ).body.data;
+    const tech = (
+      await http()
+        .post(depts)
+        .set(asUser(owner))
+        .send({ name: 'Khối Công nghệ', code: 'TECH', parentId: board.id })
+        .expect(201)
+    ).body.data;
+    const team = (
+      await http()
+        .post(depts)
+        .set(asUser(owner))
+        .send({ name: 'Nhóm Backend', parentId: tech.id })
+        .expect(201)
+    ).body.data;
+    await http()
+      .post(depts)
+      .set(asUser(owner))
+      .send({ name: 'Trùng mã', code: 'TECH' })
+      .expect(409);
+
+    // A department cannot go under itself or its own descendant.
+    await http()
+      .patch(`${depts}/${board.id}`)
+      .set(asUser(owner))
+      .send({ parentId: team.id })
+      .expect(400);
+    await http()
+      .patch(`${depts}/${tech.id}`)
+      .set(asUser(owner))
+      .send({ parentId: tech.id })
+      .expect(400);
+
+    const ceo = (
+      await http()
+        .post(emps)
+        .set(asUser(owner))
+        .send({
+          fullName: 'Nguyễn Văn A',
+          jobTitle: 'CEO',
+          departmentId: board.id,
+          employeeCode: 'NV001',
+        })
+        .expect(201)
+    ).body.data;
+    const cto = (
+      await http()
+        .post(emps)
+        .set(asUser(owner))
+        .send({
+          fullName: 'Trần Thị B',
+          jobTitle: 'CTO',
+          departmentId: tech.id,
+          managerId: ceo.id,
+          startDate: '2025-03-01',
+          contractType: 'INDEFINITE',
+        })
+        .expect(201)
+    ).body.data;
+    expect(cto.startDate).toBe('2025-03-01');
+    const dev = (
+      await http()
+        .post(emps)
+        .set(asUser(owner))
+        .send({
+          fullName: 'Lê Văn C',
+          departmentId: team.id,
+          managerId: cto.id,
+        })
+        .expect(201)
+    ).body.data;
+    await http()
+      .post(emps)
+      .set(asUser(owner))
+      .send({ fullName: 'Trùng mã NV', employeeCode: 'NV001' })
+      .expect(409);
+
+    // Reporting lines cannot loop either: the CEO cannot report to someone below them, nor to themselves.
+    await http()
+      .patch(`${emps}/${ceo.id}`)
+      .set(asUser(owner))
+      .send({ managerId: dev.id })
+      .expect(400);
+    await http()
+      .patch(`${emps}/${ceo.id}`)
+      .set(asUser(owner))
+      .send({ managerId: ceo.id })
+      .expect(400);
+    await http()
+      .patch(`${emps}/${dev.id}`)
+      .set(asUser(owner))
+      .send({ startDate: '2026-05-01', endDate: '2026-04-01' })
+      .expect(400);
+
+    await http()
+      .patch(`${depts}/${tech.id}`)
+      .set(asUser(owner))
+      .send({ headId: cto.id })
+      .expect(200);
+
+    // A department with sub-departments or people cannot be deleted.
+    await http().delete(`${depts}/${tech.id}`).set(asUser(owner)).expect(409);
+    await http().delete(`${depts}/${team.id}`).set(asUser(owner)).expect(409);
+
+    // A viewer reads the whole chart (work information only).
+    const seenDepts = (await http().get(depts).set(asUser(viewer)).expect(200))
+      .body.data;
+    expect(seenDepts).toHaveLength(3);
+    expect(seenDepts.find((d: { id: string }) => d.id === tech.id).headId).toBe(
+      cto.id,
+    );
+    const seenEmps = (await http().get(emps).set(asUser(viewer)).expect(200))
+      .body.data;
+    expect(seenEmps).toHaveLength(3);
+    expect(seenEmps[0]).not.toHaveProperty('idNumber');
+    await http()
+      .get(`${emps}/${cto.id}/personal`)
+      .set(asUser(viewer))
+      .expect(403);
+
+    // Deleting the CTO frees their report and their department head seat.
+    await http().delete(`${emps}/${cto.id}`).set(asUser(owner)).expect(204);
+    const after = (
+      await http().get(`${emps}/${dev.id}`).set(asUser(owner)).expect(200)
+    ).body.data;
+    expect(after.managerId).toBeNull();
+    const techAfter = (
+      await http().get(depts).set(asUser(owner)).expect(200)
+    ).body.data.find((d: { id: string }) => d.id === tech.id);
+    expect(techAfter.headId).toBeNull();
+
+    // Another organization sees none of it, even with the ids.
+    const stranger = await registerUser('HR Stranger');
+    const strangerOrg = await createOrg(
+      stranger.accessToken,
+      'HR Stranger Org',
+    );
+    const theirEmps = `${API_PREFIX}/organizations/${strangerOrg.slug}/employees`;
+    expect(
+      (await http().get(theirEmps).set(asUser(stranger)).expect(200)).body.data,
+    ).toHaveLength(0);
+    await http()
+      .get(`${theirEmps}/${dev.id}`)
+      .set(asUser(stranger))
+      .expect(404);
+    await http()
+      .get(`${theirEmps}/${dev.id}/personal`)
+      .set(asUser(stranger))
+      .expect(404);
+    await http()
+      .patch(
+        `${API_PREFIX}/organizations/${strangerOrg.slug}/departments/${team.id}`,
+      )
+      .set(asUser(stranger))
+      .send({ name: 'Hijack' })
+      .expect(404);
+    await http()
+      .post(theirEmps)
+      .set(asUser(stranger))
+      .send({ fullName: 'Cross-org manager', managerId: dev.id })
+      .expect(400);
+    await http().get(depts).set(asUser(stranger)).expect(403);
+  });
+});
+
+describe('HR: personal and identity information', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('is readable/editable by OWNER/ADMIN and the person only, stores identity numbers encrypted, and keeps no values in history', async () => {
+    const owner = await registerUser('Personal Owner');
+    const org = await createOrg(owner.accessToken, 'HR Personal Org');
+    const alice = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Alice Member',
+    );
+    const bob = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Bob Member',
+    );
+    const admin = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'ADMIN',
+      'HR Admin',
+    );
+    const emps = `${API_PREFIX}/organizations/${org.slug}/employees`;
+
+    // One record per member, prefilled from their account; running it again creates nothing.
+    const synced = await http()
+      .post(`${emps}/sync-members`)
+      .set(asUser(admin))
+      .expect(201);
+    expect(synced.body.data.created).toBe(4);
+    expect(
+      (await http().post(`${emps}/sync-members`).set(asUser(admin)).expect(201))
+        .body.data.created,
+    ).toBe(0);
+    const all = (await http().get(emps).set(asUser(alice)).expect(200)).body
+      .data as {
+      id: string;
+      fullName: string;
+      userId: string | null;
+      workEmail: string | null;
+    }[];
+    const aliceRec = all.find((e) => e.fullName === 'Alice Member')!;
+    const bobRec = all.find((e) => e.fullName === 'Bob Member')!;
+    expect(aliceRec.workEmail).toBe(alice.email);
+
+    // Linking a second record to the same account is refused.
+    await http()
+      .post(emps)
+      .set(asUser(owner))
+      .send({ fullName: 'Alice again', userId: aliceRec.userId })
+      .expect(409);
+
+    // Alice edits her own personal information…
+    const saved = await http()
+      .put(`${emps}/${aliceRec.id}/personal`)
+      .set(asUser(alice))
+      .send({
+        dateOfBirth: '1995-07-20',
+        gender: 'FEMALE',
+        personalPhone: '0901234567',
+        idNumber: '079195001234',
+        bankAccountNumber: '1903456789012',
+        bankName: 'Techcombank',
+      })
+      .expect(200);
+    expect(saved.body.data.idNumber).toBe('079195001234');
+    expect(saved.body.data.identityAvailable).toBe(true);
+
+    // …but Bob can neither read nor change it, nor can Alice touch Bob's.
+    await http()
+      .get(`${emps}/${aliceRec.id}/personal`)
+      .set(asUser(bob))
+      .expect(403);
+    await http()
+      .put(`${emps}/${aliceRec.id}/personal`)
+      .set(asUser(bob))
+      .send({ address: 'x' })
+      .expect(403);
+    await http()
+      .get(`${emps}/${bobRec.id}/personal`)
+      .set(asUser(alice))
+      .expect(403);
+    // Nor may she change her own work record (that is OWNER/ADMIN's).
+    await http()
+      .patch(`${emps}/${aliceRec.id}`)
+      .set(asUser(alice))
+      .send({ jobTitle: 'CEO' })
+      .expect(403);
+
+    // An ADMIN reads it, decrypted.
+    const read = await http()
+      .get(`${emps}/${aliceRec.id}/personal`)
+      .set(asUser(admin))
+      .expect(200);
+    expect(read.body.data.bankAccountNumber).toBe('1903456789012');
+    expect(read.body.data.dateOfBirth).toBe('1995-07-20');
+
+    // At rest the identity numbers are ciphertext.
+    const prisma = app.get(PrismaService);
+    const row = await prisma.audit.employeePersonal.findUniqueOrThrow({
+      where: { employeeId: aliceRec.id },
+    });
+    expect(row.idNumber).toMatch(/^v1:/);
+    expect(row.idNumber).not.toContain('079195001234');
+    expect(row.bankAccountNumber).not.toContain('1903456789012');
+    expect(row.personalPhone).toBe('0901234567');
+
+    // The change history records that it changed, never the values.
+    const history = await prisma.audit.entityHistory.findMany({
+      where: { entityType: 'EmployeePersonal', entityId: row.id },
+    });
+    expect(history.length).toBeGreaterThan(0);
+    const trail = JSON.stringify(history);
+    for (const secret of [
+      '079195001234',
+      '1903456789012',
+      '0901234567',
+      '1995-07-20',
+      'Techcombank',
+    ]) {
+      expect(trail).not.toContain(secret);
+    }
+
+    // The organization export (OWNER/ADMIN) carries it; Alice's own export does too.
+    const orgExport = await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/export`)
+      .set(asUser(owner))
+      .expect(200);
+    const exported = (orgExport.body.data ?? orgExport.body).employees.find(
+      (e: { id: string }) => e.id === aliceRec.id,
+    );
+    expect(exported.personal.idNumber).toBe('079195001234');
+    const myExport = await http()
+      .get(`${API_PREFIX}/users/me/export`)
+      .set(asUser(alice))
+      .expect(200);
+    const mine = (myExport.body.data ?? myExport.body).hrRecords;
+    expect(mine).toHaveLength(1);
+    expect(mine[0].personal.bankAccountNumber).toBe('1903456789012');
+
+    // Removing Alice from the organization keeps her HR record but unlinks it — she loses access.
+    const members = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/members`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data as { id: string; userId: string }[];
+    const aliceMembership = members.find((m) => m.userId === aliceRec.userId)!;
+    await http()
+      .delete(
+        `${API_PREFIX}/organizations/${org.slug}/members/${aliceMembership.id}`,
+      )
+      .set(asUser(owner))
+      .expect((res) => expect([200, 204]).toContain(res.status));
+    const kept = (
+      await http().get(`${emps}/${aliceRec.id}`).set(asUser(owner)).expect(200)
+    ).body.data;
+    expect(kept.userId).toBeNull();
+    expect(kept.fullName).toBe('Alice Member');
   });
 });

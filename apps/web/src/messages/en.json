@@ -238,7 +238,8 @@
     "myTasks": "My tasks",
     "audit": "Audit trail",
     "feedback": "Feedback",
-    "products": "Products"
+    "products": "Products",
+    "people": "People"
   },
   "projects": {
     "list": {
@@ -570,7 +571,9 @@
       "ProjectDocument": "document",
       "Artifact": "artifact",
       "Product": "product/service",
-      "ProductResearch": "product research & design"
+      "ProductResearch": "product research & design",
+      "Department": "department",
+      "Employee": "employee record"
     },
     "action": {
       "created": "created",
@@ -1644,7 +1647,10 @@
       "Sprint": "Sprint",
       "Artifact": "Artifact",
       "Product": "Product/Service",
-      "ProductResearch": "Research & Design"
+      "ProductResearch": "Research & Design",
+      "Department": "Department",
+      "Employee": "Employee record",
+      "EmployeePersonal": "Personal information"
     },
     "fields": {
       "background": "Background",
@@ -1727,7 +1733,32 @@
       "lagDays": "Lag (days)",
       "htmlContent": "Content",
       "submittedAt": "Submitted at",
-      "reviewedAt": "Reviewed at"
+      "reviewedAt": "Reviewed at",
+      "jobTitle": "Job title",
+      "employeeCode": "Employee ID",
+      "departmentId": "Department",
+      "managerId": "Manager",
+      "workEmail": "Work email",
+      "workPhone": "Work phone",
+      "contractType": "Contract type",
+      "parentId": "Part of",
+      "headId": "Head",
+      "code": "Code",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "address": "Address",
+      "personalPhone": "Personal phone",
+      "personalEmail": "Personal email",
+      "emergencyContactName": "Emergency contact",
+      "emergencyContactRelation": "Relationship",
+      "emergencyContactPhone": "Emergency phone",
+      "idNumber": "ID number",
+      "idIssueDate": "Issued on",
+      "idIssuePlace": "Issued by",
+      "taxCode": "Tax code",
+      "socialInsuranceNumber": "Social insurance no.",
+      "bankAccountNumber": "Bank account",
+      "bankName": "Bank"
     },
     "values": {
       "TODO": "To do",
@@ -1837,5 +1868,155 @@
     },
     "tabChanges": "Data changes",
     "tabLogins": "Logins"
+  },
+  "hr": {
+    "title": "People",
+    "subtitle": "Organization chart, departments and employee records",
+    "tabs": {
+      "chart": "Org chart",
+      "employees": "People",
+      "departments": "Departments"
+    },
+    "myProfile": "My profile",
+    "chart": {
+      "byDepartment": "By department",
+      "byManager": "By reporting line",
+      "showFormer": "Show former employees",
+      "unassigned": "No department",
+      "people": "{count, plural, =0 {Nobody yet} one {# person} other {# people}}",
+      "noHead": "No head yet",
+      "expand": "Show members",
+      "collapse": "Collapse",
+      "empty": "No departments or people yet.",
+      "emptyAdminHint": "Create departments in the Departments tab, and add people (or add them from organization members) in the People tab.",
+      "directReports": "{count, plural, =0 {} one {# report} other {# reports}}"
+    },
+    "employees": {
+      "add": "Add person",
+      "sync": "Add from members",
+      "synced": "{count, plural, =0 {Every member already has a record} one {Added # record from members} other {Added # records from members}}",
+      "search": "Search by name, code, title, email",
+      "allDepartments": "All departments",
+      "allStatuses": "All statuses",
+      "noDepartment": "No department",
+      "empty": "No employee records yet.",
+      "noMatch": "Nobody matches the filters.",
+      "col": {
+        "name": "Name",
+        "code": "ID",
+        "title": "Job title",
+        "department": "Department",
+        "manager": "Manager",
+        "status": "Status"
+      },
+      "hasAccount": "Has a PMTool account"
+    },
+    "employeeForm": {
+      "createTitle": "Add person",
+      "editTitle": "Edit work information",
+      "fullName": "Full name",
+      "employeeCode": "Employee ID",
+      "jobTitle": "Job title",
+      "department": "Department",
+      "manager": "Direct manager",
+      "none": "— None —",
+      "account": "PMTool account",
+      "accountHint": "Link to a member so they can view and update their own personal information",
+      "noAccount": "— No account —",
+      "workEmail": "Work email",
+      "workPhone": "Work phone",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "contractType": "Contract type",
+      "status": "Status",
+      "saved": "Record saved"
+    },
+    "contract": {
+      "PROBATION": "Probation",
+      "FIXED_TERM": "Fixed term",
+      "INDEFINITE": "Indefinite term",
+      "PART_TIME": "Part-time",
+      "INTERNSHIP": "Internship",
+      "SERVICE": "Service / freelance"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "ON_LEAVE": "On leave",
+      "TERMINATED": "Left"
+    },
+    "gender": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "detail": {
+      "back": "People list",
+      "work": "Work information",
+      "edit": "Edit",
+      "delete": "Delete record",
+      "deleteConfirm": "Delete {name}'s record? Their personal information goes with it, and their direct reports lose their manager. This cannot be undone.",
+      "deleted": "Record deleted",
+      "reportsTo": "Reports to",
+      "directReports": "Direct reports",
+      "headOf": "Heads",
+      "notSet": "—",
+      "linkedAccount": "PMTool account",
+      "notFound": "Employee record not found."
+    },
+    "personal": {
+      "title": "Personal information",
+      "privacyNote": "Only owners, admins and this person can see this section.",
+      "selfNote": "This is your record — you can update this section yourself.",
+      "basic": "Personal",
+      "emergency": "Emergency contact",
+      "identity": "Documents & accounts",
+      "identityNote": "ID, tax, social insurance and bank account numbers are stored encrypted.",
+      "identityUnavailable": "The server has no encryption key (PII_ENCRYPTION_KEY), so this group can be neither saved nor shown yet.",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "address": "Address",
+      "personalPhone": "Personal phone",
+      "personalEmail": "Personal email",
+      "emergencyContactName": "Contact name",
+      "emergencyContactRelation": "Relationship",
+      "emergencyContactPhone": "Phone",
+      "idNumber": "ID card / passport no.",
+      "idIssueDate": "Issued on",
+      "idIssuePlace": "Issued by",
+      "taxCode": "Personal tax code",
+      "socialInsuranceNumber": "Social insurance no.",
+      "bankAccountNumber": "Bank account no.",
+      "bankName": "Bank",
+      "show": "Show",
+      "hide": "Hide",
+      "edit": "Edit",
+      "saved": "Personal information saved",
+      "lastUpdated": "Last updated {date}",
+      "empty": "Nothing yet."
+    },
+    "departments": {
+      "add": "Add department",
+      "empty": "No departments yet.",
+      "col": {
+        "name": "Department",
+        "code": "Code",
+        "head": "Head",
+        "people": "People"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the department {name}?",
+      "deleted": "Department deleted",
+      "createTitle": "Add department",
+      "editTitle": "Edit department",
+      "name": "Department name",
+      "code": "Department code",
+      "description": "Description / responsibilities",
+      "parent": "Part of",
+      "parentNone": "— Top level —",
+      "head": "Head",
+      "headNone": "— Not chosen —",
+      "saved": "Department saved"
+    }
   }
 }

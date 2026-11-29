@@ -73,6 +73,7 @@ model User {
   joinRequestsMade        OrgJoinRequest[]    @relation("JoinRequestUser")
   joinRequestsDecided     OrgJoinRequest[]    @relation("JoinRequestDecider")
   loginEvents             LoginEvent[]
+  employeeProfiles        Employee[]
 
   historyActed EntityHistory[] @relation("HistoryActor")
 
@@ -94,6 +95,9 @@ model Organization {
   projectMembers    ProjectMember[]
   products          Product[]
   productResearch   ProductResearch[]
+  departments       Department[]
+  employees         Employee[]
+  employeePersonal  EmployeePersonal[]
   tasks             Task[]
   taskAssignees     TaskAssignee[]
   taskDependencies  TaskDependency[]
@@ -326,6 +330,127 @@ model ProductResearch {
 
   @@index([organizationId])
   @@map("product_research")
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum ContractType {
+  PROBATION
+  FIXED_TERM
+  INDEFINITE
+  PART_TIME
+  INTERNSHIP
+  SERVICE
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+/// A unit of the organization chart (division, department, team), nested via parentId.
+/// Deleting one is refused while it still has sub-departments or people (DepartmentsService);
+/// the SET NULL foreign keys are only a backstop for the organization-wide cascade.
+model Department {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  code           String? // optional short code, unique in the organization when set
+  description    String?
+  parentId       String?
+  headId         String? // the Employee who leads it
+  orderIndex     Float    @default(0)
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parent       Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Department[] @relation("DepartmentTree")
+  head         Employee?    @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  employees    Employee[]   @relation("EmployeeDepartment")
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([parentId])
+  @@map("departments")
+}
+
+/// An HR record. Independent of PMTool accounts: userId is set only when the person also uses the app
+/// (at most one record per account per organization). Work information here is visible to every member;
+/// personal and identity data lives in EmployeePersonal and is gated separately.
+model Employee {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String?
+  employeeCode   String?
+  fullName       String
+  jobTitle       String?
+  departmentId   String?
+  managerId      String? // direct manager (another Employee)
+  workEmail      String?
+  workPhone      String?
+  startDate      DateTime?        @db.Date
+  endDate        DateTime?        @db.Date
+  contractType   ContractType?
+  status         EmploymentStatus @default(ACTIVE)
+  createdById    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department   Department?       @relation("EmployeeDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  manager      Employee?         @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports      Employee[]        @relation("EmployeeManager")
+  headOf       Department[]      @relation("DepartmentHead")
+  personal     EmployeePersonal?
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, employeeCode])
+  @@index([organizationId])
+  @@index([departmentId])
+  @@index([managerId])
+  @@map("employees")
+}
+
+/// Personal and identity data of one Employee — readable/editable only by OWNER/ADMIN and the person
+/// themselves. Identity numbers (idNumber, taxCode, socialInsuranceNumber, bankAccountNumber) are stored
+/// encrypted (AES-256-GCM, PII_ENCRYPTION_KEY — see hr/pii-crypto.ts); every field is `bulky` in the
+/// change history, so values never get copied into entity_history.
+model EmployeePersonal {
+  id                       String    @id @default(cuid())
+  organizationId           String
+  employeeId               String    @unique
+  dateOfBirth              DateTime? @db.Date
+  gender                   Gender?
+  address                  String?
+  personalPhone            String?
+  personalEmail            String?
+  emergencyContactName     String?
+  emergencyContactRelation String?
+  emergencyContactPhone    String?
+  idNumber                 String? // encrypted
+  idIssueDate              DateTime? @db.Date
+  idIssuePlace             String?
+  taxCode                  String? // encrypted
+  socialInsuranceNumber    String? // encrypted
+  bankAccountNumber        String? // encrypted
+  bankName                 String?
+  updatedById              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("employee_personal")
 }
 
 model ProjectMember {
