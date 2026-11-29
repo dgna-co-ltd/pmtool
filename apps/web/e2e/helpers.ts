@@ -66,3 +66,10 @@ export async function createProject(page: Page, project: TestProject): Promise<v
   await dialog.getByRole('button', { name: 'Tạo dự án' }).click();
   await page.waitForURL(new RegExp(`${project.key}`), { timeout: 15_000 });
 }
+
+/** Types a title into the task list's quick-add box and presses Enter. */
+export async function addTask(page: Page, title: string): Promise<void> {
+  const box = page.getByRole('textbox', { name: /^Thêm công việc…/ });
+  await box.fill(title);
+  await box.press('Enter');
+}

@@ -1,12 +1,5 @@
 import { test, expect } from '@playwright/test';
-import {
-  makeOrg,
-  makeProject,
-  makeUser,
-  registerUser,
-  createOrganization,
-  createProject,
-} from './helpers';
+import { makeOrg, makeProject, makeUser, registerUser, createOrganization, createProject, addTask } from './helpers';
 
 test('editing project fields, granting a project-scoped role override, and the override actually changes what the member can do', async ({
   browser,
@@ -66,9 +59,7 @@ test('editing project fields, granting a project-scoped role override, and the o
 
   // The member (plain org VIEWER) can now create a task on Project A...
   await memberPage.goto(`/vi/${org.slug}/projects/${projectA.key}/tasks`);
-  await memberPage.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  await memberPage.getByLabel('Tiêu đề').fill('Task created via project-level PM override');
-  await memberPage.getByRole('button', { name: 'Tạo công việc', exact: true }).click();
+  await addTask(memberPage, 'Task created via project-level PM override');
   await expect(memberPage.getByText('Task created via project-level PM override')).toBeVisible();
 
   // ...but is still blocked on Project B, where they have no override and

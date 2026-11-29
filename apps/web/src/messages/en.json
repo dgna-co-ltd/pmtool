@@ -388,12 +388,21 @@
       "exportCsv": "Export CSV",
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "today": "Today"
-    },
-    "create": {
-      "title": "Create a new task",
-      "titleLabel": "Title",
-      "submit": "Create task"
+      "today": "Today",
+      "quickAdd": "Add a task… (type a title, press Enter)",
+      "quickAddSubtask": "Add a subtask to {key}… (Enter to add, Esc to close)",
+      "adding": "Adding…",
+      "createError": "Couldn't create the task. Please try again.",
+      "emptyCanAdd": "No tasks yet. Type a title in the box above and press Enter.",
+      "markDone": "Mark as done",
+      "markNotDone": "Mark as not done",
+      "rename": "Rename (or double-click the title)",
+      "delete": "Delete",
+      "deleted": "Deleted {key}",
+      "deleteWithSubtasks": "{count, plural, one {Its # subtask goes with it.} other {Its # subtasks go with it.}} This cannot be undone.",
+      "deleteNoUndo": "This cannot be undone.",
+      "cancel": "Cancel",
+      "quickAddSubtaskInline": "Add a subtask… (type a title, press Enter)"
     },
     "status": {
       "TODO": "To do",
@@ -460,7 +469,8 @@
       "nodeType": "WBS level",
       "searchMember": "Search by name...",
       "noMemberFound": "No one matches",
-      "unassign": "Unassign"
+      "unassign": "Unassign",
+      "deleteError": "Couldn't delete the task. Please try again."
     },
     "history": {
       "title": "History",

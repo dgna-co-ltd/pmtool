@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject } from './helpers';
+import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask } from './helpers';
 
 test('completing a task awards points visible on the leaderboard', async ({ page }) => {
   const user = makeUser('gamify');
@@ -10,10 +10,7 @@ test('completing a task awards points visible on the leaderboard', async ({ page
   await page.goto(`/vi/${org.slug}/projects`);
   await createProject(page, project);
 
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Công việc tính điểm');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Công việc tính điểm');
   await expect(page.getByText('Công việc tính điểm')).toBeVisible();
 
   await page.getByText('Công việc tính điểm').first().click();
@@ -36,10 +33,7 @@ test('updating a task\'s % complete finishes the progress-update quest, and logg
   await page.goto(`/vi/${org.slug}/projects`);
   await createProject(page, project);
 
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Việc cần cập nhật tiến độ');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Việc cần cập nhật tiến độ');
   await expect(page.getByText('Việc cần cập nhật tiến độ')).toBeVisible();
 
   await page.getByText('Việc cần cập nhật tiến độ').first().click();

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject } from './helpers';
+import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask } from './helpers';
 
 test('creates a task, a subtask under it, and a dependency between two tasks', async ({ page }) => {
   const user = makeUser('wbs');
@@ -11,25 +11,19 @@ test('creates a task, a subtask under it, and a dependency between two tasks', a
   await createProject(page, project);
 
   // Root task
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  let dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Thiết kế kiến trúc hệ thống');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Thiết kế kiến trúc hệ thống');
   await expect(page.getByText('Thiết kế kiến trúc hệ thống')).toBeVisible();
 
   // Second root task, used as the dependency's predecessor
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Thu thập yêu cầu');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Thu thập yêu cầu');
   await expect(page.getByText('Thu thập yêu cầu')).toBeVisible();
 
   // Subtask, added inline from the row of the first task
   const row = page.locator('div.group', { hasText: 'Thiết kế kiến trúc hệ thống' }).first();
   await row.getByRole('button', { name: 'Thêm công việc con' }).click();
-  dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Vẽ sơ đồ ERD');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  const subtaskBox = page.getByRole('textbox', { name: /^Thêm công việc con cho/ });
+  await subtaskBox.fill('Vẽ sơ đồ ERD');
+  await subtaskBox.press('Enter');
   await expect(page.getByText('Vẽ sơ đồ ERD')).toBeVisible();
 
   // Open the root task and add a dependency: "Thu thập yêu cầu" must finish before it

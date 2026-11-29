@@ -1,13 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useExportTasksCsv, useMe, useOrganizationMembers, useTasks } from '@pmtool/api-client';
 import type { TaskSuggestionDto } from '@pmtool/shared-types';
 import { TASK_STATUSES } from '@pmtool/shared-types';
 import { Button, Card, Input, Select } from '@pmtool/ui';
 import { TaskTree, useCollapsedRows } from './task-tree';
-import { CreateTaskModal } from './create-task-modal';
+import { QuickAddTask } from './quick-add-task';
 import { ImportTasksModal } from './import-tasks-modal';
 import { downloadFile } from '../../lib/download-json';
 import {
@@ -46,9 +46,9 @@ export function TaskList({
   const tAi = useTranslations('ai.nlCreate');
   const { data: tasks, isLoading } = useTasks(orgSlug, projectKey);
   const { data: me } = useMe();
-  const { data: members } = useOrganizationMembers(compact ? orgSlug : undefined);
+  const { data: members } = useOrganizationMembers(orgSlug);
   const { canEdit } = usePermissions(orgSlug, projectKey);
-  const [createOpen, setCreateOpen] = useState(false);
+  const quickAdd = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
   const exportCsv = useExportTasksCsv(orgSlug, projectKey);
   const [nlCreateOpen, setNlCreateOpen] = useState(false);
@@ -59,11 +59,18 @@ export function TaskList({
   const rows = useCollapsedRows(orgSlug, projectKey);
 
   const filtering = hasActiveFilters(filters);
-  const filtered = useMemo(() => filterTasks(tasks ?? [], filters, me?.id), [tasks, filters, me?.id]);
+  const filtered = useMemo(
+    () => filterTasks(tasks ?? [], filters, me?.id),
+    [tasks, filters, me?.id],
+  );
   const visible = useMemo(() => sortTasks(filtered.tasks, sort), [filtered.tasks, sort]);
-  const groups = useMemo(() => (group === 'STATUS' ? groupByStatus(visible) : []), [group, visible]);
+  const groups = useMemo(
+    () => (group === 'STATUS' ? groupByStatus(visible) : []),
+    [group, visible],
+  );
   const parentIds = useMemo(
-    () => Array.from(new Set((tasks ?? []).map((x) => x.parentTaskId).filter((x): x is string => !!x))),
+    () =>
+      Array.from(new Set((tasks ?? []).map((x) => x.parentTaskId).filter((x): x is string => !!x))),
     [tasks],
   );
 
@@ -76,12 +83,37 @@ export function TaskList({
       .sort((a, b) => a[1].localeCompare(b[1], 'vi'));
   }, [tasks, me?.id]);
 
+  // "n" jumps to the add box from anywhere on the page, like most task tools — ignored while typing.
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          el.isContentEditable)
+      )
+        return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      quickAdd.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canEdit]);
+
   const set = <K extends keyof TaskFilters>(key: K, value: TaskFilters[K]) =>
     setFilters((f) => ({ ...f, [key]: value }));
 
   // Computed from every task, not just the filtered/sorted view, so the axis doesn't jump around as
   // filters change — same convention as the standalone Gantt tab.
-  const scale = useMemo(() => (compact ? computeTimelineScale(tasks ?? []) : undefined), [compact, tasks]);
+  const scale = useMemo(
+    () => (compact ? computeTimelineScale(tasks ?? []) : undefined),
+    [compact, tasks],
+  );
 
   return (
     <div>
@@ -98,7 +130,11 @@ export function TaskList({
             onClick={() =>
               exportCsv.mutate(undefined, {
                 onSuccess: (text) =>
-                  downloadFile(`${projectKey}-wbs-${new Date().toISOString().slice(0, 10)}.csv`, text, 'text/csv'),
+                  downloadFile(
+                    `${projectKey}-wbs-${new Date().toISOString().slice(0, 10)}.csv`,
+                    text,
+                    'text/csv',
+                  ),
               })
             }
           >
@@ -132,8 +168,11 @@ export function TaskList({
                 size={compact ? 'sm' : undefined}
                 className={compact ? 'w-8 px-0' : undefined}
                 aria-label={t('create')}
-                title={compact ? t('create') : undefined}
-                onClick={() => setCreateOpen(true)}
+                title={`${t('create')} (n)`}
+                onClick={() => {
+                  quickAdd.current?.focus();
+                  quickAdd.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }}
               >
                 {compact ? <PlusIcon /> : t('create')}
               </Button>
@@ -212,7 +251,9 @@ export function TaskList({
           <div className="ml-auto flex items-center gap-3 text-sm text-ink-secondary">
             {filtering ? (
               <>
-                <span aria-live="polite">{t('matches', { shown: filtered.matchCount, total: tasks.length })}</span>
+                <span aria-live="polite">
+                  {t('matches', { shown: filtered.matchCount, total: tasks.length })}
+                </span>
                 <button
                   type="button"
                   onClick={() => setFilters(NO_FILTERS)}
@@ -224,7 +265,11 @@ export function TaskList({
             ) : (
               parentIds.length > 0 && (
                 <>
-                  <button type="button" onClick={rows.expandAll} className="hover:text-ink-primary hover:underline">
+                  <button
+                    type="button"
+                    onClick={rows.expandAll}
+                    className="hover:text-ink-primary hover:underline"
+                  >
                     {t('expandAll')}
                   </button>
                   <button
@@ -250,66 +295,75 @@ export function TaskList({
         )}
 
         <Card className={compact && scale && tasks && tasks.length > 0 ? undefined : 'mt-4'}>
-        {isLoading ? null : tasks && tasks.length > 0 ? (
-          filtered.tasks.length > 0 ? (
-            group === 'STATUS' ? (
-              groups.map((g) => (
-                <section key={g.status} aria-label={tStatus(g.status)}>
-                  <h3 className="border-b border-line bg-surface-subtle px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-                    {tStatus(g.status)} <span className="font-normal text-ink-muted">· {g.tasks.length}</span>
-                  </h3>
-                  <TaskTree
-                    tasks={g.tasks}
-                    orgSlug={orgSlug}
-                    projectKey={projectKey}
-                    forceExpanded
-                    collapsed={rows.collapsed}
-                    onToggle={rows.toggle}
-                    compact={compact}
-                    members={members}
-                    scale={scale}
-                  />
-                </section>
-              ))
+          {canEdit && !isLoading && (
+            <QuickAddTask
+              ref={quickAdd}
+              orgSlug={orgSlug}
+              projectKey={projectKey}
+              placeholder={t('quickAdd')}
+              className="relative border-b border-line px-2 py-1"
+            />
+          )}
+          {isLoading ? null : tasks && tasks.length > 0 ? (
+            filtered.tasks.length > 0 ? (
+              group === 'STATUS' ? (
+                groups.map((g) => (
+                  <section key={g.status} aria-label={tStatus(g.status)}>
+                    <h3 className="border-b border-line bg-surface-subtle px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                      {tStatus(g.status)}{' '}
+                      <span className="font-normal text-ink-muted">· {g.tasks.length}</span>
+                    </h3>
+                    <TaskTree
+                      tasks={g.tasks}
+                      orgSlug={orgSlug}
+                      projectKey={projectKey}
+                      forceExpanded
+                      collapsed={rows.collapsed}
+                      onToggle={rows.toggle}
+                      compact={compact}
+                      members={members}
+                      scale={scale}
+                      canEdit={canEdit}
+                    />
+                  </section>
+                ))
+              ) : (
+                <TaskTree
+                  tasks={visible}
+                  orgSlug={orgSlug}
+                  projectKey={projectKey}
+                  forceExpanded={filtering}
+                  collapsed={rows.collapsed}
+                  onToggle={rows.toggle}
+                  compact={compact}
+                  members={members}
+                  scale={scale}
+                  canEdit={canEdit}
+                  // Ordering only makes sense on the full tree in its own order.
+                  reorderAmong={
+                    canEdit && !filtering && sort === 'DEFAULT' ? (tasks ?? []) : undefined
+                  }
+                />
+              )
             ) : (
-              <TaskTree
-                tasks={visible}
-                orgSlug={orgSlug}
-                projectKey={projectKey}
-                forceExpanded={filtering}
-                collapsed={rows.collapsed}
-                onToggle={rows.toggle}
-                compact={compact}
-                members={members}
-                scale={scale}
-                // Ordering only makes sense on the full tree in its own order.
-                reorderAmong={canEdit && !filtering && sort === 'DEFAULT' ? (tasks ?? []) : undefined}
-              />
+              <div className="p-6 text-center text-sm text-ink-secondary">
+                <p>{t('noResults')}</p>
+                <button
+                  type="button"
+                  onClick={() => setFilters(NO_FILTERS)}
+                  className="mt-2 text-action-primary hover:underline"
+                >
+                  {t('clearFilters')}
+                </button>
+              </div>
             )
           ) : (
-            <div className="p-6 text-center text-sm text-ink-secondary">
-              <p>{t('noResults')}</p>
-              <button
-                type="button"
-                onClick={() => setFilters(NO_FILTERS)}
-                className="mt-2 text-action-primary hover:underline"
-              >
-                {t('clearFilters')}
-              </button>
-            </div>
-          )
-        ) : (
-          <p className="p-6 text-sm text-ink-secondary">{t('empty')}</p>
-        )}
+            <p className="p-6 text-sm text-ink-secondary">
+              {canEdit ? t('emptyCanAdd') : t('empty')}
+            </p>
+          )}
         </Card>
       </div>
-
-      <CreateTaskModal
-        orgSlug={orgSlug}
-        projectKey={projectKey}
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-      />
 
       <ImportTasksModal
         orgSlug={orgSlug}

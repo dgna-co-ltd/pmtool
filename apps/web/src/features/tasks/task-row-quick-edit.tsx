@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useUpdateTaskById } from '@pmtool/api-client';
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskDto } from '@pmtool/shared-types';
@@ -8,7 +8,8 @@ import { Input } from '@pmtool/ui';
 import { UserAvatar } from '../people/user-avatar';
 import { dateInputToIso, isoToDateInput } from '../../lib/date-input';
 import { MemberPicker } from './assignees-editor';
-import { NoteIcon } from './task-list-icons';
+import { CheckIcon, NoteIcon } from './task-list-icons';
+import { dueState } from './task-filters';
 
 type Member = { userId: string; user?: { fullName: string; avatarUrl: string | null } | null };
 
@@ -38,7 +39,11 @@ export function InlineAssignee({
         onPick={(userId) => update.mutate({ taskId: task.id, input: { assigneeId: userId } })}
         trigger={
           primary ? (
-            <UserAvatar userId={primary.id} name={primary.fullName} character={primary.mascotCharacter} />
+            <UserAvatar
+              userId={primary.id}
+              name={primary.fullName}
+              character={primary.mascotCharacter}
+            />
           ) : undefined
         }
       />
@@ -104,7 +109,10 @@ export function InlineDates({
               return;
             }
             setError(false);
-            update.mutate({ taskId: task.id, input: { startDate: next ? dateInputToIso(next) : null } });
+            update.mutate({
+              taskId: task.id,
+              input: { startDate: next ? dateInputToIso(next) : null },
+            });
           }}
         />
       )}
@@ -123,7 +131,10 @@ export function InlineDates({
             return;
           }
           setError(false);
-          update.mutate({ taskId: task.id, input: { dueDate: next ? dateInputToIso(next) : null } });
+          update.mutate({
+            taskId: task.id,
+            input: { dueDate: next ? dateInputToIso(next) : null },
+          });
         }}
       />
     </span>
@@ -218,7 +229,10 @@ export function InlinePriority({
       value={task.priority}
       disabled={update.isPending}
       onChange={(e) =>
-        update.mutate({ taskId: task.id, input: { priority: e.target.value as TaskDto['priority'] } })
+        update.mutate({
+          taskId: task.id,
+          input: { priority: e.target.value as TaskDto['priority'] },
+        })
       }
       className="h-7 shrink-0 glass-field rounded-md border border-line-glass px-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
     >
@@ -291,6 +305,145 @@ export function InlineDescription({
       rows={2}
       style={{ marginLeft: indent }}
       className="mt-1.5 w-full glass-field rounded-md border border-line-glass px-2 py-1.5 text-xs text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    />
+  );
+}
+
+/** A one-click done/not-done switch — the fastest edit there is, so it sits right at the start of the row. */
+export function DoneToggle({
+  task,
+  orgSlug,
+  projectKey,
+}: {
+  task: TaskDto;
+  orgSlug: string;
+  projectKey: string;
+}) {
+  const t = useTranslations('tasks.list');
+  const update = useUpdateTaskById(orgSlug, projectKey);
+  const done = task.status === 'DONE';
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={done}
+      aria-label={`${done ? t('markNotDone') : t('markDone')} — ${task.humanKey}`}
+      title={done ? t('markNotDone') : t('markDone')}
+      onClick={() => update.mutate({ taskId: task.id, input: { status: done ? 'TODO' : 'DONE' } })}
+      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+        done
+          ? 'border-success bg-success text-white'
+          : 'border-line-strong text-transparent hover:border-success hover:text-success'
+      }`}
+    >
+      <CheckIcon size={11} />
+    </button>
+  );
+}
+
+/** The title as a text box: Enter or leaving it saves, Escape puts it back. */
+export function InlineTitleEditor({
+  task,
+  orgSlug,
+  projectKey,
+  onDone,
+}: {
+  task: TaskDto;
+  orgSlug: string;
+  projectKey: string;
+  onDone: () => void;
+}) {
+  const t = useTranslations('tasks.detail');
+  const update = useUpdateTaskById(orgSlug, projectKey);
+  const [draft, setDraft] = useState(task.title);
+  // Escape unmounts the box, and the browser then blurs it — that blur must not save the abandoned draft.
+  const cancelled = useRef(false);
+  const commit = () => {
+    if (cancelled.current) return;
+    const next = draft.trim();
+    if (next && next !== task.title) update.mutate({ taskId: task.id, input: { title: next } });
+    onDone();
+  };
+  return (
+    <input
+      autoFocus
+      aria-label={`${t('editTitle')} — ${task.humanKey}`}
+      value={draft}
+      maxLength={300}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+        if (e.key === 'Escape') {
+          cancelled.current = true;
+          onDone();
+        }
+      }}
+      className="h-7 min-w-0 flex-1 basis-[11rem] glass-field rounded-md border border-line-glass px-1.5 text-sm text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    />
+  );
+}
+
+/**
+ * Just the deadline, for the plain list: a date box that saves on change and turns red when overdue,
+ * amber when due today/soon — so it replaces the read-only due badge without losing its warning.
+ */
+export function InlineDue({
+  task,
+  orgSlug,
+  projectKey,
+}: {
+  task: TaskDto;
+  orgSlug: string;
+  projectKey: string;
+}) {
+  const t = useTranslations('tasks.detail');
+  const tList = useTranslations('tasks.list');
+  const update = useUpdateTaskById(orgSlug, projectKey);
+  const [value, setValue] = useState(() => isoToDateInput(task.dueDate));
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setValue(isoToDateInput(task.dueDate));
+    setError(false);
+  }, [task.dueDate]);
+
+  const due = dueState(task.dueDate, task.status);
+  const tone =
+    due === 'overdue'
+      ? 'text-danger border-danger/60'
+      : due === 'today' || due === 'soon'
+        ? 'text-warning'
+        : due === 'done'
+          ? 'text-ink-muted'
+          : value
+            ? 'text-ink-primary'
+            : 'text-ink-muted';
+  const start = isoToDateInput(task.startDate);
+
+  return (
+    <Input
+      type="date"
+      aria-label={`${t('dueDate')} — ${task.humanKey}`}
+      title={error ? t('dateOrderError') : due === 'overdue' ? `${tList('overdue')}` : t('dueDate')}
+      value={value}
+      invalid={error}
+      className={`h-7 w-[8.25rem] shrink-0 px-1.5 text-xs ${tone}`}
+      onChange={(e) => {
+        const next = e.target.value;
+        setValue(next);
+        if (task.isMilestone && !next) return; // a milestone always keeps its date
+        if (next && start && !task.isMilestone && start > next) {
+          setError(true);
+          return;
+        }
+        setError(false);
+        update.mutate({ taskId: task.id, input: { dueDate: next ? dateInputToIso(next) : null } });
+      }}
     />
   );
 }

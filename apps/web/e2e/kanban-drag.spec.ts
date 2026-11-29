@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject } from './helpers';
+import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask } from './helpers';
 
 /** Drags a dnd-kit sortable card by dispatching real pointer events with intermediate steps, since PointerSensor requires a few pixels of movement before it starts a drag. */
 async function dragCardToColumn(page: import('@playwright/test').Page, cardText: string, targetColumnTitle: string) {
@@ -32,10 +32,7 @@ test('dragging a task card to another column persists after reload', async ({ pa
   await page.goto(`/vi/${org.slug}/projects`);
   await createProject(page, project);
 
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Kéo thả thử nghiệm');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Kéo thả thử nghiệm');
   await expect(page.getByText('Kéo thả thử nghiệm')).toBeVisible();
 
   await page.goto(`/vi/${org.slug}/projects/${project.key}/board`);

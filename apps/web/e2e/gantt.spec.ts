@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject } from './helpers';
+import { makeUser, makeOrg, makeProject, registerUser, createOrganization, createProject, addTask } from './helpers';
 
 test('shows an empty-state message for a project with no tasks, and Vietnamese column headers once a task exists', async ({
   page,
@@ -16,10 +16,7 @@ test('shows an empty-state message for a project with no tasks, and Vietnamese c
   await expect(page.getByText('Chưa có công việc nào trong dự án này.')).toBeVisible();
 
   await page.goto(`/vi/${org.slug}/projects/${project.key}/tasks`);
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Việc đầu tiên');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Việc đầu tiên');
   await expect(page.getByText('Việc đầu tiên')).toBeVisible();
 
   // SVAR renders some grid cells twice (once as a zero-size measurement
@@ -48,16 +45,10 @@ test('a dependency added from a task detail page renders as a link on the Gantt 
   await page.goto(`/vi/${org.slug}/projects`);
   await createProject(page, project);
 
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  let dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Công việc trước');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Công việc trước');
   await expect(page.getByText('Công việc trước')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Thêm công việc', exact: true }).click();
-  dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Tiêu đề').fill('Công việc sau');
-  await dialog.getByRole('button', { name: 'Tạo công việc' }).click();
+  await addTask(page, 'Công việc sau');
   await expect(page.getByText('Công việc sau')).toBeVisible();
 
   // Open "Công việc sau" and add "Công việc trước" as its predecessor.

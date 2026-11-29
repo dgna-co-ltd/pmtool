@@ -3,22 +3,26 @@
 import { flattenVisible, groupByParent } from './tree-rows';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useMoveTask, useUpdateTaskById } from '@pmtool/api-client';
+import { subtreeIds, useDeleteTask, useMoveTask, useTasks } from '@pmtool/api-client';
 import type { TaskDto } from '@pmtool/shared-types';
-import { Badge } from '@pmtool/ui';
+import { Badge, Button, Modal, useToast } from '@pmtool/ui';
 import { UserAvatar } from '../people/user-avatar';
 import { Link } from '../../i18n/navigation';
 import { formatDate } from '../../lib/date-input';
 import { TaskPriorityBadge } from './task-badges';
-import { CreateTaskModal } from './create-task-modal';
+import { QuickAddTask } from './quick-add-task';
+import { PencilIcon, TrashIcon } from './task-list-icons';
 import { dueState, type DueState } from './task-filters';
 import {
   DescriptionToggle,
+  DoneToggle,
   InlineAssignee,
   InlineDates,
   InlineDescription,
+  InlineDue,
   InlinePercent,
   InlineStatus,
+  InlineTitleEditor,
 } from './task-row-quick-edit';
 import { InlineGanttBar } from './inline-gantt-bar';
 import type { TimelineScale } from './timeline-scale';
@@ -36,6 +40,9 @@ interface Reorder {
 }
 /** Present only while drag-and-drop ordering makes sense (unfiltered, default order). */
 const ReorderCtx = createContext<Reorder | null>(null);
+
+/** Present only for people who may change tasks; without it rows are read-only. */
+const EditCtx = createContext<{ requestDelete: (task: TaskDto) => void } | null>(null);
 
 const DUE_VARIANT: Record<DueState, 'danger' | 'warning' | 'neutral'> = {
   overdue: 'danger',
@@ -105,7 +112,9 @@ function TaskRow({
 }) {
   const t = useTranslations('tasks.list');
   const reorder = useContext(ReorderCtx);
+  const edit = useContext(EditCtx);
   const [addingSubtask, setAddingSubtask] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
   const children = grouped.get(task.id) ?? [];
   const expanded = forceExpanded || !collapsed.has(task.id);
@@ -118,9 +127,9 @@ function TaskRow({
     <>
       <div
         data-testid={`task-row-${task.humanKey}`}
-        draggable={Boolean(reorder)}
+        draggable={Boolean(reorder) && !renaming}
         onDragStart={(e) => {
-          if (!reorder) return;
+          if (!reorder || renaming) return;
           reorder.setDragId(task.id);
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', task.id);
@@ -215,7 +224,11 @@ function TaskRow({
                   ))}
                 </span>
               )}
-              <Link href={href} className="shrink-0 font-mono text-xs text-ink-muted hover:underline">
+              {edit && <DoneToggle task={task} orgSlug={orgSlug} projectKey={projectKey} />}
+              <Link
+                href={href}
+                className="shrink-0 font-mono text-xs text-ink-muted hover:underline"
+              >
                 {task.isMilestone && (
                   <span
                     aria-label={t('milestone')}
@@ -227,23 +240,73 @@ function TaskRow({
                 )}
                 {task.humanKey}
               </Link>
-              <Link
-                href={href}
-                title={task.title}
-                className="min-w-0 flex-1 basis-[11rem] break-words text-sm text-ink-primary hover:underline sm:truncate"
-              >
-                {task.title}
-              </Link>
+              {renaming ? (
+                <InlineTitleEditor
+                  task={task}
+                  orgSlug={orgSlug}
+                  projectKey={projectKey}
+                  onDone={() => setRenaming(false)}
+                />
+              ) : (
+                <Link
+                  href={href}
+                  title={task.title}
+                  onDoubleClick={
+                    edit
+                      ? (e) => {
+                          e.preventDefault();
+                          setRenaming(true);
+                        }
+                      : undefined
+                  }
+                  className={`min-w-0 flex-1 basis-[11rem] break-words text-sm hover:underline sm:truncate ${
+                    task.status === 'DONE' ? 'text-ink-muted line-through' : 'text-ink-primary'
+                  }`}
+                >
+                  {task.title}
+                </Link>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setAddingSubtask(true)}
-                aria-label={`${t('addSubtask')} — ${task.humanKey}`}
-                title={t('addSubtask')}
-                className="flex h-7 w-7 shrink-0 sm:order-last items-center justify-center rounded text-ink-muted hover:bg-surface-subtle hover:text-ink-primary"
-              >
-                +
-              </button>
+              {edit && !renaming && (
+                // Always visible on touch screens (no hover there); on a mouse they show with the row.
+                <span className="flex shrink-0 items-center sm:order-last sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100">
+                  {(
+                    [
+                      ['rename', <PencilIcon key="i" />, t('rename'), () => setRenaming(true)],
+                      [
+                        'subtask',
+                        <span key="i" className="text-base leading-none">
+                          +
+                        </span>,
+                        t('addSubtask'),
+                        () => {
+                          if (!expanded) toggle(task.id);
+                          setAddingSubtask(true);
+                        },
+                      ],
+                      [
+                        'delete',
+                        <TrashIcon key="i" />,
+                        t('delete'),
+                        () => edit.requestDelete(task),
+                      ],
+                    ] as const
+                  ).map(([id, icon, label, onClick]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={onClick}
+                      aria-label={`${label} — ${task.humanKey}`}
+                      title={label}
+                      className={`flex h-7 w-7 items-center justify-center rounded text-ink-muted hover:bg-surface-subtle ${
+                        id === 'delete' ? 'hover:text-danger' : 'hover:text-ink-primary'
+                      }`}
+                    >
+                      {icon}
+                    </button>
+                  ))}
+                </span>
+              )}
               {compact && (
                 <DescriptionToggle
                   taskHumanKey={task.humanKey}
@@ -260,46 +323,61 @@ function TaskRow({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 {titleItems}
                 <div className="ml-8 flex flex-wrap items-center gap-2 sm:ml-0 sm:flex-nowrap">
-                  <AssigneeStack task={task} />
-                  {task.dueDate && due && (
-                    <Badge
-                      variant={DUE_VARIANT[due]}
-                      title={`${t('due')}: ${formatDate(task.dueDate)}`}
-                      className={due === 'done' ? 'opacity-60' : undefined}
-                    >
-                      {due === 'overdue' ? `${t('overdue')} · ` : ''}
-                      {new Date(task.dueDate).toLocaleDateString('vi-VN', {
-                        day: 'numeric',
-                        month: 'numeric',
-                        timeZone: 'UTC',
-                      })}
-                    </Badge>
-                  )}
-                  {children.length > 0 ? (
+                  {children.length > 0 && (
                     <span
                       title={t('subtasksDone', { done: doneChildren, total: children.length })}
                       className="shrink-0 text-xs tabular-nums text-ink-secondary"
                     >
                       {doneChildren}/{children.length}
                     </span>
-                  ) : (
-                    task.percentComplete > 0 && (
-                      <span
-                        title={`${task.percentComplete}%`}
-                        className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-ink-secondary"
-                      >
-                        <span className="h-1.5 w-10 overflow-hidden rounded-full bg-surface-subtle">
-                          <span
-                            className="block h-full rounded-full bg-action-primary"
-                            style={{ width: `${task.percentComplete}%` }}
-                          />
-                        </span>
-                        {task.percentComplete}%
-                      </span>
-                    )
                   )}
-                  <TaskPriorityBadge priority={task.priority} />
-                  <InlineStatus task={task} orgSlug={orgSlug} projectKey={projectKey} />
+                  {edit ? (
+                    <>
+                      <span className="flex w-14 shrink-0 justify-start">
+                        <InlineAssignee
+                          task={task}
+                          orgSlug={orgSlug}
+                          projectKey={projectKey}
+                          members={members ?? []}
+                        />
+                      </span>
+                      <InlineDue task={task} orgSlug={orgSlug} projectKey={projectKey} />
+                      <InlinePercent task={task} orgSlug={orgSlug} projectKey={projectKey} />
+                    </>
+                  ) : (
+                    <>
+                      <AssigneeStack task={task} />
+                      {task.dueDate && due && (
+                        <Badge
+                          variant={DUE_VARIANT[due]}
+                          title={`${t('due')}: ${formatDate(task.dueDate)}`}
+                          className={due === 'done' ? 'opacity-60' : undefined}
+                        >
+                          {due === 'overdue' ? `${t('overdue')} · ` : ''}
+                          {new Date(task.dueDate).toLocaleDateString('vi-VN', {
+                            day: 'numeric',
+                            month: 'numeric',
+                            timeZone: 'UTC',
+                          })}
+                        </Badge>
+                      )}
+                      {task.percentComplete > 0 && (
+                        <span
+                          title={`${task.percentComplete}%`}
+                          className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-ink-secondary"
+                        >
+                          <span className="h-1.5 w-10 overflow-hidden rounded-full bg-surface-subtle">
+                            <span
+                              className="block h-full rounded-full bg-action-primary"
+                              style={{ width: `${task.percentComplete}%` }}
+                            />
+                          </span>
+                          {task.percentComplete}%
+                        </span>
+                      )}
+                    </>
+                  )}
+                  {edit && <InlineStatus task={task} orgSlug={orgSlug} projectKey={projectKey} />}
                 </div>
               </div>
             );
@@ -310,10 +388,18 @@ function TaskRow({
           return (
             <div className="flex items-stretch">
               {/* Column width mirrors TASK_INFO_COL_PX (timeline-scale.ts) — Tailwind arbitrary values can't take a JS variable, so kept in sync by hand. */}
-              <div className="min-w-0 flex-1 sm:w-[480px] sm:flex-none" style={{ paddingLeft: indent }}>
+              <div
+                className="min-w-0 flex-1 sm:w-[480px] sm:flex-none"
+                style={{ paddingLeft: indent }}
+              >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">{titleItems}</div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <InlineAssignee task={task} orgSlug={orgSlug} projectKey={projectKey} members={members ?? []} />
+                  <InlineAssignee
+                    task={task}
+                    orgSlug={orgSlug}
+                    projectKey={projectKey}
+                    members={members ?? []}
+                  />
                   <InlineDates task={task} orgSlug={orgSlug} projectKey={projectKey} />
                   <InlinePercent task={task} orgSlug={orgSlug} projectKey={projectKey} />
                   <TaskPriorityBadge priority={task.priority} />
@@ -329,9 +415,27 @@ function TaskRow({
           );
         })()}
         {compact && descOpen && (
-          <InlineDescription task={task} orgSlug={orgSlug} projectKey={projectKey} indent={indent + 24} />
+          <InlineDescription
+            task={task}
+            orgSlug={orgSlug}
+            projectKey={projectKey}
+            indent={indent + 24}
+          />
         )}
       </div>
+
+      {addingSubtask && (
+        <QuickAddTask
+          orgSlug={orgSlug}
+          projectKey={projectKey}
+          parentTaskId={task.id}
+          autoFocus
+          placeholder={t('quickAddSubtask', { key: task.humanKey })}
+          onDone={() => setAddingSubtask(false)}
+          className="border-b border-line bg-surface-subtle/50 py-1 pr-2"
+          style={{ paddingLeft: indent + 20 }}
+        />
+      )}
 
       {!flat &&
         expanded &&
@@ -351,14 +455,6 @@ function TaskRow({
             scale={scale}
           />
         ))}
-
-      <CreateTaskModal
-        orgSlug={orgSlug}
-        projectKey={projectKey}
-        parentTaskId={task.id}
-        open={addingSubtask}
-        onClose={() => setAddingSubtask(false)}
-      />
     </>
   );
 }
@@ -378,6 +474,7 @@ export function TaskTree({
   compact = false,
   members,
   scale,
+  canEdit = true,
 }: {
   tasks: TaskDto[];
   orgSlug: string;
@@ -392,7 +489,17 @@ export function TaskTree({
   compact?: boolean;
   members?: Member[];
   scale?: TimelineScale;
+  /** False for read-only roles: no done toggle, rename, add or delete in the rows. */
+  canEdit?: boolean;
 }) {
+  const t = useTranslations('tasks.list');
+  const tDetail = useTranslations('tasks.detail');
+  const toast = useToast();
+  const deleteTask = useDeleteTask(orgSlug, projectKey);
+  // The whole project's tasks (already cached by the page), so a filtered view still counts every subtask a delete takes.
+  const { data: allTasks } = useTasks(orgSlug, projectKey);
+  const [toDelete, setToDelete] = useState<TaskDto | null>(null);
+  const editCtx = useMemo(() => (canEdit ? { requestDelete: setToDelete } : null), [canEdit]);
   const grouped = useMemo(() => groupByParent(tasks), [tasks]);
   const flat = useMemo(
     () => flattenVisible(grouped.get(null) ?? [], grouped, collapsed, forceExpanded),
@@ -430,37 +537,74 @@ export function TaskTree({
       }
     : null;
 
+  const deleteCount = toDelete ? subtreeIds(allTasks ?? tasks, toDelete.id).size - 1 : 0;
+  const confirmDelete = () => {
+    if (!toDelete) return;
+    const target = toDelete;
+    setToDelete(null);
+    deleteTask.mutate(target.id, {
+      onSuccess: () => toast.success(t('deleted', { key: target.humanKey })),
+      onError: () => toast.error(tDetail('deleteError')),
+    });
+  };
+
   return (
-    <ReorderCtx.Provider value={reorder}>
-      <div>
-        {shown.map(({ task, depth }) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            depth={depth}
-            grouped={grouped}
-            orgSlug={orgSlug}
-            projectKey={projectKey}
-            collapsed={collapsed}
-            toggle={onToggle}
-            forceExpanded={forceExpanded}
-            flat
-            compact={compact}
-            members={members}
-            scale={scale}
-          />
-        ))}
-        {hasMore && (
-          <div
-            ref={sentinel}
-            className="px-4 py-3 text-center text-xs text-ink-muted"
-            data-testid="tree-more"
-          >
-            {shown.length} / {flat.length}
-          </div>
-        )}
-      </div>
-    </ReorderCtx.Provider>
+    <EditCtx.Provider value={editCtx}>
+      <ReorderCtx.Provider value={reorder}>
+        <div>
+          {shown.map(({ task, depth }) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              depth={depth}
+              grouped={grouped}
+              orgSlug={orgSlug}
+              projectKey={projectKey}
+              collapsed={collapsed}
+              toggle={onToggle}
+              forceExpanded={forceExpanded}
+              flat
+              compact={compact}
+              members={members}
+              scale={scale}
+            />
+          ))}
+          {hasMore && (
+            <div
+              ref={sentinel}
+              className="px-4 py-3 text-center text-xs text-ink-muted"
+              data-testid="tree-more"
+            >
+              {shown.length} / {flat.length}
+            </div>
+          )}
+        </div>
+      </ReorderCtx.Provider>
+      <Modal
+        open={toDelete !== null}
+        onClose={() => setToDelete(null)}
+        title={tDetail('deleteConfirmTitle')}
+        description={
+          toDelete
+            ? `${toDelete.humanKey} — ${toDelete.title}. ${
+                deleteCount > 0
+                  ? t('deleteWithSubtasks', { count: deleteCount })
+                  : t('deleteNoUndo')
+              }`
+            : undefined
+        }
+        footer={
+          <>
+            <Button type="button" variant="ghost" onClick={() => setToDelete(null)}>
+              {t('cancel')}
+            </Button>
+            <Button type="button" variant="danger" autoFocus onClick={confirmDelete}>
+              {tDetail('delete')}
+            </Button>
+          </>
+        }
+      />
+    </EditCtx.Provider>
   );
 }
 

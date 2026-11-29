@@ -35,35 +35,39 @@ import { TaskHistory } from './task-history';
 import { NodeTypeBadge } from '../wbs/node-type-badge';
 import { WbsDictionaryPanel } from '../wbs/wbs-dictionary-panel';
 import { DependenciesEditor } from './dependencies-editor';
-import { CreateTaskModal } from './create-task-modal';
+import { QuickAddTask } from './quick-add-task';
+import { DoneToggle } from './task-row-quick-edit';
 import { SuggestionsModal } from '../ai/suggestions-modal';
 
-type SaveStatus = 'idle' | 'saving';
+type SaveStatus = 'idle' | 'saving' | 'saved';
 
 /**
- * Surfaces a mutation's lifecycle: "saving" stays inline next to the field being edited (an
- * in-progress state isn't a notification), while the saved/failed outcome fires a toast — edits
- * here save on their own, so silence on completion reads as "did it work?".
+ * Surfaces a mutation's lifecycle quietly: edits here save on their own and show at once, so a
+ * small "Saved" next to the title is enough reassurance — a toast per keystroke-level edit is noise.
+ * Only a failure (where the edit was rolled back) interrupts, as a toast.
  */
 function useSaveStatus(
   m: { isPending: boolean; isSuccess: boolean; isError: boolean; error: unknown },
-  toast: { success: (message: string) => void; error: (message: string) => void },
-  savedMessage: string,
+  toast: { error: (message: string) => void },
   errorMessage: string,
 ): SaveStatus {
   const wasPending = useRef(false);
+  const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (m.isPending) {
       wasPending.current = true;
+      setSaved(false);
     } else if (wasPending.current && m.isSuccess) {
       wasPending.current = false;
-      toast.success(savedMessage);
+      setSaved(true);
+      const timer = setTimeout(() => setSaved(false), 1500);
+      return () => clearTimeout(timer);
     } else if (wasPending.current && m.isError) {
       wasPending.current = false;
       toast.error(m.error instanceof ApiError ? m.error.message : errorMessage);
     }
-  }, [m.isPending, m.isSuccess, m.isError, m.error, toast, savedMessage, errorMessage]);
-  return m.isPending ? 'saving' : 'idle';
+  }, [m.isPending, m.isSuccess, m.isError, m.error, toast, errorMessage]);
+  return m.isPending ? 'saving' : saved ? 'saved' : 'idle';
 }
 
 function EditableTitle({
@@ -155,8 +159,7 @@ export function TaskDetail({
   const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [dateError, setDateError] = useState(false);
-  const saveStatus = useSaveStatus(updateTask, toast, t('saved'), t('saveError'));
-  const [addingSubtask, setAddingSubtask] = useState(false);
+  const saveStatus = useSaveStatus(updateTask, toast, t('saveError'));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [subtaskSuggestions, setSubtaskSuggestions] = useState<TaskSuggestionDto[] | null>(null);
 
@@ -280,11 +283,9 @@ export function TaskDetail({
           label={t('editTitle')}
           onSave={(title) => updateTask.mutate({ title })}
         />
-        {saveStatus === 'saving' && (
-          <span role="status" aria-live="polite" className="text-xs text-ink-muted">
-            {t('saving')}
-          </span>
-        )}
+        <span role="status" aria-live="polite" className="text-xs text-ink-muted">
+          {saveStatus === 'saving' ? t('saving') : saveStatus === 'saved' ? `✓ ${t('saved')}` : ''}
+        </span>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -355,14 +356,6 @@ export function TaskDetail({
                 >
                   {tAi('suggestSubtasks')}
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setAddingSubtask(true)}
-                >
-                  {tListLabels('addSubtask')}
-                </Button>
               </div>
             </div>
             {suggestSubtasks.isError && (
@@ -373,34 +366,53 @@ export function TaskDetail({
               </p>
             )}
             <div className="mt-2 flex flex-col">
-              {subtasks.length === 0 && (
-                <p className="py-2 text-sm text-ink-muted">{tListLabels('empty')}</p>
-              )}
-              {subtasks.map((sub) => (
-                <Link
-                  key={sub.id}
-                  href={`/${orgSlug}/projects/${projectKey}/tasks/${sub.id}`}
-                  className="flex items-center gap-3 border-b border-line py-2 text-sm last:border-b-0 hover:bg-surface-subtle"
-                >
-                  <span className="shrink-0 font-mono text-xs text-ink-muted">{sub.humanKey}</span>
-                  <span className="min-w-0 flex-1 truncate text-ink-primary" title={sub.title}>
-                    {sub.title}
-                  </span>
-                  {sub.percentComplete > 0 && (
-                    <span className="hidden shrink-0 text-xs tabular-nums text-ink-secondary sm:inline">
-                      {sub.percentComplete}%
-                    </span>
-                  )}
-                  {sub.assignees.find((a) => a.role === 'PRIMARY') && (
-                    <UserAvatar
-                      userId={sub.assignees.find((a) => a.role === 'PRIMARY')!.id}
-                      name={sub.assignees.find((a) => a.role === 'PRIMARY')!.fullName}
-                      character={sub.assignees.find((a) => a.role === 'PRIMARY')!.mascotCharacter}
-                    />
-                  )}
-                  <TaskStatusBadge status={sub.status} />
-                </Link>
-              ))}
+              {subtasks.map((sub) => {
+                const lead = sub.assignees.find((a) => a.role === 'PRIMARY');
+                return (
+                  <div
+                    key={sub.id}
+                    className="flex items-center gap-3 border-b border-line py-2 text-sm hover:bg-surface-subtle"
+                  >
+                    <DoneToggle task={sub} orgSlug={orgSlug} projectKey={projectKey} />
+                    <Link
+                      href={`/${orgSlug}/projects/${projectKey}/tasks/${sub.id}`}
+                      className="flex min-w-0 flex-1 items-center gap-3"
+                    >
+                      <span className="shrink-0 font-mono text-xs text-ink-muted">
+                        {sub.humanKey}
+                      </span>
+                      <span
+                        className={`min-w-0 flex-1 truncate ${
+                          sub.status === 'DONE' ? 'text-ink-muted line-through' : 'text-ink-primary'
+                        }`}
+                        title={sub.title}
+                      >
+                        {sub.title}
+                      </span>
+                      {sub.percentComplete > 0 && (
+                        <span className="hidden shrink-0 text-xs tabular-nums text-ink-secondary sm:inline">
+                          {sub.percentComplete}%
+                        </span>
+                      )}
+                      {lead && (
+                        <UserAvatar
+                          userId={lead.id}
+                          name={lead.fullName}
+                          character={lead.mascotCharacter}
+                        />
+                      )}
+                      <TaskStatusBadge status={sub.status} />
+                    </Link>
+                  </div>
+                );
+              })}
+              <QuickAddTask
+                orgSlug={orgSlug}
+                projectKey={projectKey}
+                parentTaskId={task.id}
+                placeholder={tListLabels('quickAddSubtaskInline')}
+                className="py-1"
+              />
             </div>
           </Card>
 
@@ -647,7 +659,14 @@ export function TaskDetail({
       </div>
 
       <div className="mt-6 flex justify-end gap-2">
-        <HistoryButton orgSlug={orgSlug} projectKey={projectKey} entityType="Task" entityId={task.id} title={`${task.humanKey} ${task.title}`} variant="outline" />
+        <HistoryButton
+          orgSlug={orgSlug}
+          projectKey={projectKey}
+          entityType="Task"
+          entityId={task.id}
+          title={`${task.humanKey} ${task.title}`}
+          variant="outline"
+        />
         <Button
           type="button"
           variant="ghost"
@@ -655,7 +674,8 @@ export function TaskDetail({
           disabled={duplicateTask.isPending}
           onClick={() =>
             duplicateTask.mutate(task.id, {
-              onSuccess: (copy) => router.push(`/${orgSlug}/projects/${projectKey}/tasks/${copy.id}`),
+              onSuccess: (copy) =>
+                router.push(`/${orgSlug}/projects/${projectKey}/tasks/${copy.id}`),
               onError: () => toast.error(t('duplicateError')),
             })
           }
@@ -672,14 +692,6 @@ export function TaskDetail({
           {t('delete')}
         </Button>
       </div>
-
-      <CreateTaskModal
-        orgSlug={orgSlug}
-        projectKey={projectKey}
-        parentTaskId={task.id}
-        open={addingSubtask}
-        onClose={() => setAddingSubtask(false)}
-      />
 
       {subtaskSuggestions && (
         <SuggestionsModal
@@ -706,9 +718,18 @@ export function TaskDetail({
             <Button
               type="button"
               variant="danger"
+              autoFocus
+              disabled={deleteTask.isPending}
               onClick={() =>
                 deleteTask.mutate(task.id, {
-                  onSuccess: () => router.push(`/${orgSlug}/projects/${projectKey}/tasks`),
+                  onSuccess: () => {
+                    toast.success(tListLabels('deleted', { key: task.humanKey }));
+                    router.push(`/${orgSlug}/projects/${projectKey}/tasks`);
+                  },
+                  onError: () => {
+                    setConfirmDelete(false);
+                    toast.error(t('deleteError'));
+                  },
                 })
               }
             >

@@ -388,12 +388,21 @@
       "exportCsv": "Xuất CSV",
       "moveUp": "Lên",
       "moveDown": "Xuống",
-      "today": "Hôm nay"
-    },
-    "create": {
-      "title": "Tạo công việc mới",
-      "titleLabel": "Tiêu đề",
-      "submit": "Tạo công việc"
+      "today": "Hôm nay",
+      "quickAdd": "Thêm công việc… (gõ tiêu đề rồi Enter)",
+      "quickAddSubtask": "Thêm công việc con cho {key}… (Enter để thêm, Esc để đóng)",
+      "adding": "Đang thêm…",
+      "createError": "Không tạo được công việc. Vui lòng thử lại.",
+      "emptyCanAdd": "Chưa có công việc nào. Gõ tiêu đề vào ô phía trên rồi nhấn Enter để thêm.",
+      "markDone": "Đánh dấu đã xong",
+      "markNotDone": "Đánh dấu chưa xong",
+      "rename": "Đổi tên (hoặc nhấp đúp vào tên)",
+      "delete": "Xoá",
+      "deleted": "Đã xoá {key}",
+      "deleteWithSubtasks": "Kèm {count} công việc con bên trong. Không thể hoàn tác.",
+      "deleteNoUndo": "Không thể hoàn tác.",
+      "cancel": "Huỷ",
+      "quickAddSubtaskInline": "Thêm công việc con… (gõ tiêu đề rồi Enter)"
     },
     "status": {
       "TODO": "Cần làm",
@@ -460,7 +469,8 @@
       "nodeType": "Cấp WBS",
       "searchMember": "Tìm theo tên...",
       "noMemberFound": "Không tìm thấy ai phù hợp",
-      "unassign": "Bỏ người phụ trách"
+      "unassign": "Bỏ người phụ trách",
+      "deleteError": "Không xoá được công việc. Vui lòng thử lại."
     },
     "history": {
       "title": "Lịch sử thay đổi",
