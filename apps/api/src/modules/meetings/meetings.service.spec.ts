@@ -132,6 +132,7 @@ describe('MeetingsService', () => {
       meeting: {
         create: vi.fn(),
         findUnique: vi.fn(),
+        findUniqueOrThrow: vi.fn(),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn(),
         delete: vi.fn(),
@@ -307,7 +308,7 @@ describe('MeetingsService', () => {
       attendeeIds: ['u_c'],
     });
     expect(db.meetingAttendee.deleteMany).toHaveBeenCalledWith({
-      where: { meetingId: 'm1', userId: { in: ['u_b'] } },
+      where: { meetingId: { in: ['m1'] }, userId: { in: ['u_b'] } },
     });
     expect(db.meetingAttendee.createMany.mock.calls[0][0].data).toEqual([
       { organizationId: ORG, meetingId: 'm1', userId: 'u_c' },
@@ -345,6 +346,148 @@ describe('MeetingsService', () => {
       'cancelled',
       undefined,
     );
+  });
+
+  describe('editing a weekly series', () => {
+    const at = (day: number, h = 2) =>
+      new Date(`2099-01-${String(day).padStart(2, '0')}T0${h}:00:00Z`);
+    const series = [
+      { id: 'm0', startAt: at(5), endAt: at(5, 3), status: 'DONE' },
+      { id: 'm1', startAt: at(12), endAt: at(12, 3), status: 'SCHEDULED' },
+      { id: 'm2', startAt: at(19), endAt: at(19, 3), status: 'DONE' },
+      { id: 'm3', startAt: at(26), endAt: at(26, 3), status: 'SCHEDULED' },
+    ];
+    const caller = { userId: ME, orgRole: 'MEMBER' as const };
+    const updatesOf = (id: string) =>
+      db.meeting.update.mock.calls
+        .map((c) => c[0])
+        .filter((a) => a.where.id === id)
+        .map((a) => a.data);
+
+    beforeEach(() => {
+      db.meeting.findUnique.mockResolvedValue(
+        makeMeeting({
+          seriesId: 's1',
+          startAt: at(12),
+          endAt: at(12, 3),
+          location: 'Phòng A',
+        }),
+      );
+      db.meeting.findMany.mockImplementation(async ({ where }) =>
+        where.seriesId === 's1' && !where.startAt ? series : [],
+      );
+    });
+
+    it('"all": others take only what changed, move by the same amount, and held meetings stay as they were', async () => {
+      await service.update(ORG, caller, 'm1', {
+        scope: 'all',
+        title: 'Giao ban mới',
+        location: 'Phòng A',
+        startAt: at(12, 4).toISOString(),
+        endAt: at(12, 5).toISOString(),
+      });
+      expect(updatesOf('m3')[0]).toMatchObject({
+        title: 'Giao ban mới',
+        location: undefined,
+        startAt: at(26, 4),
+        endAt: at(26, 5),
+        reminderSentAt: null,
+        seriesId: undefined,
+      });
+      expect(updatesOf('m0')).toEqual([]);
+      expect(updatesOf('m2')).toEqual([]);
+      expect(notifications.notify.mock.calls[0][0]).toMatchObject({
+        type: 'MEETING_RESCHEDULED',
+        detail: 'áp dụng cho 2 buổi',
+      });
+    });
+
+    it('"following" from the middle splits off a new series for this and the later ones', async () => {
+      await service.update(ORG, caller, 'm1', {
+        scope: 'following',
+        title: 'Giao ban mới',
+      });
+      const newId = updatesOf('m1')[0].seriesId;
+      expect(newId).toEqual(expect.any(String));
+      expect(newId).not.toBe('s1');
+      expect(updatesOf('m3')[0]).toMatchObject({
+        title: 'Giao ban mới',
+        seriesId: newId,
+      });
+      expect(updatesOf('m0')).toEqual([]);
+    });
+
+    it('adds and removes attendees on every occurrence it touches', async () => {
+      await service.update(ORG, caller, 'm1', {
+        scope: 'all',
+        attendeeIds: ['u_c'],
+      });
+      expect(db.meetingAttendee.deleteMany).toHaveBeenCalledWith({
+        where: { meetingId: { in: ['m1', 'm3'] }, userId: { in: ['u_b'] } },
+      });
+      expect(
+        db.meetingAttendee.createMany.mock.calls[0][0].data.map(
+          (d: { meetingId: string }) => d.meetingId,
+        ),
+      ).toEqual(['m1', 'm3']);
+    });
+
+    it('changing how often it repeats only goes with "this and following"', async () => {
+      await expect(
+        service.update(ORG, caller, 'm1', { scope: 'all', repeatWeeks: 2 }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('fewer occurrences from here deletes the trailing ones', async () => {
+      // m1 is now the first of its own series (no earlier rows).
+      db.meeting.findMany.mockImplementation(async ({ where }) => {
+        if (where.seriesId !== 's1') return [];
+        const rows = series.slice(1);
+        return where.startAt
+          ? rows.filter((r) => r.startAt >= where.startAt.gte)
+          : rows;
+      });
+      await service.update(ORG, caller, 'm1', {
+        scope: 'following',
+        repeatWeeks: 1,
+      });
+      expect(db.meeting.deleteMany).toHaveBeenCalledWith({
+        where: { id: { in: ['m3'] } },
+      });
+    });
+  });
+
+  it('turns a one-off meeting into a weekly series, copying it with the same people', async () => {
+    db.meeting.findUnique.mockResolvedValue(makeMeeting());
+    db.meeting.findMany.mockImplementation(async ({ where }) =>
+      where.seriesId && where.startAt
+        ? [{ id: 'm1', startAt: new Date('2099-01-05T02:00:00Z') }]
+        : [],
+    );
+    db.meeting.findUniqueOrThrow.mockResolvedValue(
+      makeMeeting({ attendees: [{ userId: ME }, { userId: 'u_b' }] }),
+    );
+    await service.update(ORG, { userId: ME, orgRole: 'MEMBER' }, 'm1', {
+      repeatWeeks: 2,
+    });
+    const seriesId = db.meeting.update.mock.calls
+      .map((c) => c[0].data.seriesId)
+      .find(Boolean);
+    expect(seriesId).toEqual(expect.any(String));
+    const created = db.meeting.create.mock.calls.map((c) => c[0].data);
+    expect(created.map((d) => d.startAt)).toEqual([
+      new Date('2099-01-12T02:00:00Z'),
+      new Date('2099-01-19T02:00:00Z'),
+    ]);
+    expect(created[0]).toMatchObject({ seriesId, title: 'Giao ban' });
+    expect(created[0].attendees.createMany.data).toEqual([
+      { organizationId: ORG, userId: ME, response: 'ACCEPTED' },
+      { organizationId: ORG, userId: 'u_b', response: 'PENDING' },
+    ]);
+    expect(notifications.notify.mock.calls[0][0]).toMatchObject({
+      type: 'MEETING_RESCHEDULED',
+      detail: 'lặp lại hàng tuần, 3 buổi từ buổi này',
+    });
   });
 
   it('only an invitee can answer', async () => {

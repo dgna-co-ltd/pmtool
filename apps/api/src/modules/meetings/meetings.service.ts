@@ -15,6 +15,7 @@ import {
   MeetingActionTaskDto,
   MeetingDetailDto,
   MeetingDto,
+  MeetingSeriesScope,
   RespondMeetingInput,
   UpdateMeetingInput,
 } from '@pmtool/shared-types';
@@ -133,7 +134,7 @@ export class MeetingsService {
   ): Promise<MeetingDetailDto> {
     const m = await this.findVisibleOrThrow(organizationId, caller, meetingId);
     const roleOf = await this.roleResolver(caller, [m.projectId]);
-    const [tasks, followingCount] = await Promise.all([
+    const [tasks, seriesRows] = await Promise.all([
       this.prisma.db.task.findMany({
         where: { organizationId, meetingId },
         orderBy: { createdAt: 'asc' },
@@ -150,15 +151,21 @@ export class MeetingsService {
         },
       }),
       m.seriesId
-        ? this.prisma.db.meeting.count({
-            where: {
-              organizationId,
-              seriesId: m.seriesId,
-              startAt: { gt: m.startAt },
-            },
+        ? this.prisma.db.meeting.findMany({
+            where: { organizationId, seriesId: m.seriesId },
+            select: { id: true, startAt: true },
+            orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
           })
-        : Promise.resolve(0),
+        : Promise.resolve([]),
     ]);
+    const index = seriesRows.findIndex((r) => r.id === m.id);
+    const followingCount = seriesRows.filter(
+      (r) => r.startAt.getTime() > m.startAt.getTime(),
+    ).length;
+    const series =
+      seriesRows.length > 1 && index >= 0
+        ? { index: index + 1, total: seriesRows.length }
+        : null;
     const actionTasks: MeetingActionTaskDto[] = tasks.map((t) => ({
       id: t.id,
       humanKey: t.humanKey,
@@ -172,6 +179,7 @@ export class MeetingsService {
       meetingPermissions(m, caller.userId, roleOf(m.projectId)),
       actionTasks,
       followingCount,
+      series,
     );
   }
 
@@ -262,15 +270,27 @@ export class MeetingsService {
     if (!meetingPermissions(m, caller.userId, roleOf(m.projectId)).canEdit) {
       throw new ForbiddenException('Bạn không có quyền sửa cuộc họp này');
     }
+    const scope: MeetingSeriesScope = m.seriesId
+      ? (input.scope ?? 'this')
+      : 'this';
+    if (
+      input.repeatWeeks !== undefined &&
+      m.seriesId &&
+      scope !== 'following'
+    ) {
+      throw new BadRequestException(
+        'Đổi số buổi lặp lại chỉ áp dụng cho "Cuộc họp này và các cuộc họp sau"',
+      );
+    }
 
     const startAt = input.startAt ? new Date(input.startAt) : m.startAt;
     const endAt = input.endAt ? new Date(input.endAt) : m.endAt;
     if (endAt.getTime() <= startAt.getTime()) {
       throw new BadRequestException('Giờ kết thúc phải sau giờ bắt đầu');
     }
-    const moved =
-      startAt.getTime() !== m.startAt.getTime() ||
-      endAt.getTime() !== m.endAt.getTime();
+    const startShift = startAt.getTime() - m.startAt.getTime();
+    const endShift = endAt.getTime() - m.endAt.getTime();
+    const moved = startShift !== 0 || endShift !== 0;
 
     const before = new Set(m.attendees.map((a) => a.userId));
     let added: string[] = [];
@@ -284,7 +304,43 @@ export class MeetingsService {
       await this.assertCanSeeProject(organizationId, m.project, added);
     }
 
-    await this.prisma.db.$transaction(async (tx) => {
+    // The other occurrences only take what changed here, so their own exceptions survive (as in Google Calendar).
+    const changed = {
+      title: input.title !== undefined && input.title !== m.title,
+      location:
+        input.location !== undefined &&
+        emptyToNull(input.location) !== m.location,
+      onlineUrl:
+        input.onlineUrl !== undefined &&
+        emptyToNull(input.onlineUrl) !== m.onlineUrl,
+      agenda:
+        input.agenda !== undefined && emptyToNull(input.agenda) !== m.agenda,
+    };
+
+    const series =
+      m.seriesId && scope !== 'this'
+        ? await this.prisma.db.meeting.findMany({
+            where: { organizationId, seriesId: m.seriesId },
+            select: { id: true, startAt: true, endAt: true, status: true },
+            orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
+          })
+        : [];
+    // Held meetings are a record of what happened: a series-wide change leaves them alone.
+    const others = series.filter(
+      (r) =>
+        r.id !== m.id &&
+        r.status !== 'DONE' &&
+        (scope === 'all' || r.startAt.getTime() > m.startAt.getTime()),
+    );
+    // "This and following" from the middle of a series splits it: these become a series of their own.
+    const splitSeriesId =
+      scope === 'following' &&
+      series.some((r) => r.startAt.getTime() < m.startAt.getTime())
+        ? randomUUID()
+        : null;
+    const newDuration = endAt.getTime() - startAt.getTime();
+
+    const result = await this.prisma.db.$transaction(async (tx) => {
       await tx.meeting.update({
         where: { id: meetingId },
         data: {
@@ -296,26 +352,144 @@ export class MeetingsService {
           agenda: emptyToNull(input.agenda),
           minutes: emptyToNull(input.minutes),
           status: input.status,
+          seriesId: splitSeriesId ?? undefined,
           // A meeting that moved earns a fresh reminder for its new time.
           reminderSentAt: moved ? null : undefined,
         },
       });
+      for (const r of others) {
+        let s: Date | undefined;
+        let e: Date | undefined;
+        if (moved) {
+          s = new Date(r.startAt.getTime() + startShift);
+          e = new Date(r.endAt.getTime() + endShift);
+          if (e.getTime() <= s.getTime())
+            e = new Date(s.getTime() + newDuration);
+        }
+        await tx.meeting.update({
+          where: { id: r.id },
+          data: {
+            title: changed.title ? input.title : undefined,
+            location: changed.location
+              ? emptyToNull(input.location)
+              : undefined,
+            onlineUrl: changed.onlineUrl
+              ? emptyToNull(input.onlineUrl)
+              : undefined,
+            agenda: changed.agenda ? emptyToNull(input.agenda) : undefined,
+            startAt: s,
+            endAt: e,
+            reminderSentAt: moved ? null : undefined,
+            seriesId: splitSeriesId ?? undefined,
+          },
+        });
+      }
+      const touched = [meetingId, ...others.map((r) => r.id)];
       if (removed.length > 0) {
         await tx.meetingAttendee.deleteMany({
-          where: { meetingId, userId: { in: removed } },
+          where: { meetingId: { in: touched }, userId: { in: removed } },
         });
       }
       if (added.length > 0) {
         await tx.meetingAttendee.createMany({
-          data: added.map((userId) => ({ organizationId, meetingId, userId })),
+          data: touched.flatMap((id) =>
+            added.map((userId) => ({ organizationId, meetingId: id, userId })),
+          ),
           skipDuplicates: true,
         });
       }
+
+      // How many occurrences the series has from here on.
+      let addedCount = 0;
+      let removedCount = 0;
+      let seriesTotal: number | null = null;
+      if (input.repeatWeeks !== undefined) {
+        const wanted = input.repeatWeeks + 1;
+        let seriesId = splitSeriesId ?? m.seriesId;
+        if (!seriesId && wanted > 1) {
+          seriesId = randomUUID();
+          await tx.meeting.update({
+            where: { id: meetingId },
+            data: { seriesId },
+          });
+        }
+        if (seriesId) {
+          const ahead = await tx.meeting.findMany({
+            where: { organizationId, seriesId, startAt: { gte: startAt } },
+            select: { id: true, startAt: true },
+            orderBy: [{ startAt: 'asc' }, { id: 'asc' }],
+          });
+          // This meeting first, whatever ties the sort had.
+          const rows = [
+            ...ahead.filter((r) => r.id === meetingId),
+            ...ahead.filter((r) => r.id !== meetingId),
+          ];
+          if (rows.length > wanted) {
+            const drop = rows.slice(wanted).map((r) => r.id);
+            await tx.meeting.deleteMany({ where: { id: { in: drop } } });
+            removedCount = drop.length;
+          } else if (rows.length < wanted) {
+            const self = await tx.meeting.findUniqueOrThrow({
+              where: { id: meetingId },
+              include: { attendees: { select: { userId: true } } },
+            });
+            const last = rows[rows.length - 1]!.startAt.getTime();
+            for (let k = 1; k <= wanted - rows.length; k++) {
+              const s = new Date(last + k * WEEK_MS);
+              await tx.meeting.create({
+                data: {
+                  organizationId,
+                  projectId: self.projectId,
+                  seriesId,
+                  title: self.title,
+                  startAt: s,
+                  endAt: new Date(s.getTime() + newDuration),
+                  location: self.location,
+                  onlineUrl: self.onlineUrl,
+                  agenda: self.agenda,
+                  organizerId: self.organizerId,
+                  attendees: {
+                    createMany: {
+                      data: self.attendees.map((a) => ({
+                        organizationId,
+                        userId: a.userId,
+                        response:
+                          a.userId === self.organizerId
+                            ? ('ACCEPTED' as const)
+                            : ('PENDING' as const),
+                      })),
+                    },
+                  },
+                },
+              });
+              addedCount++;
+            }
+          }
+          seriesTotal = wanted;
+        }
+      }
+      // A "series" of one (after a split or after removing occurrences) is just a meeting.
+      for (const sid of unique([m.seriesId, splitSeriesId])) {
+        if (!sid) continue;
+        const left = await tx.meeting.findMany({
+          where: { organizationId, seriesId: sid },
+          select: { id: true },
+        });
+        if (left.length === 1) {
+          await tx.meeting.update({
+            where: { id: left[0]!.id },
+            data: { seriesId: null },
+          });
+        }
+      }
+      return { touched: touched.length, addedCount, removedCount, seriesTotal };
     });
 
     const title = input.title ?? m.title;
     const stillInvited = [...before].filter((id) => !removed.includes(id));
     const ref = { id: m.id, title, startAt };
+    const span =
+      result.touched > 1 ? `áp dụng cho ${result.touched} buổi` : undefined;
     if (added.length > 0) {
       await this.notifyPeople(
         organizationId,
@@ -324,10 +498,17 @@ export class MeetingsService {
         added,
         caller.userId,
         'invited',
+        result.touched > 1 ? `${result.touched} buổi` : undefined,
       );
     }
     const cancelledNow =
       input.status === 'CANCELLED' && m.status !== 'CANCELLED';
+    const repeatNote =
+      result.addedCount > 0 || result.removedCount > 0
+        ? result.seriesTotal && result.seriesTotal > 1
+          ? `lặp lại hàng tuần, ${result.seriesTotal} buổi từ buổi này`
+          : 'không còn lặp lại'
+        : undefined;
     if (cancelledNow && startAt.getTime() > Date.now()) {
       await this.notifyPeople(
         organizationId,
@@ -337,15 +518,19 @@ export class MeetingsService {
         caller.userId,
         'cancelled',
       );
-    } else if (moved && m.status === 'SCHEDULED' && !cancelledNow) {
-      await this.notifyPeople(
-        organizationId,
-        ref,
-        m.project,
-        stillInvited,
-        caller.userId,
-        'rescheduled',
-      );
+    } else if ((moved || repeatNote) && !cancelledNow) {
+      if (m.status === 'SCHEDULED' || repeatNote) {
+        await this.notifyPeople(
+          organizationId,
+          ref,
+          m.project,
+          stillInvited,
+          caller.userId,
+          'rescheduled',
+          [moved ? span : undefined, repeatNote].filter(Boolean).join('; ') ||
+            undefined,
+        );
+      }
     }
     return this.get(organizationId, caller, meetingId);
   }
@@ -371,7 +556,7 @@ export class MeetingsService {
     organizationId: string,
     caller: MeetingCaller,
     meetingId: string,
-    scope: 'this' | 'following' = 'this',
+    scope: MeetingSeriesScope = 'this',
   ): Promise<{ deleted: number }> {
     const m = await this.findVisibleOrThrow(organizationId, caller, meetingId);
     const roleOf = await this.roleResolver(caller, [m.projectId]);
@@ -381,12 +566,12 @@ export class MeetingsService {
       );
     }
     let deleted: number;
-    if (scope === 'following' && m.seriesId) {
+    if (scope !== 'this' && m.seriesId) {
       const res = await this.prisma.db.meeting.deleteMany({
         where: {
           organizationId,
           seriesId: m.seriesId,
-          startAt: { gte: m.startAt },
+          ...(scope === 'following' ? { startAt: { gte: m.startAt } } : {}),
         },
       });
       deleted = res.count;

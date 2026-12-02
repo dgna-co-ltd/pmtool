@@ -11,18 +11,12 @@ import {
   useProjects,
   useUpdateMeeting,
 } from '@pmtool/api-client';
-import type { MeetingDetailDto } from '@pmtool/shared-types';
+import type { MeetingDetailDto, MeetingSeriesScope } from '@pmtool/shared-types';
 import { Button, FormField, Input, Modal, Select } from '@pmtool/ui';
 import { useRouter } from '../../i18n/navigation';
 import { UserAvatar } from '../people/user-avatar';
-import {
-  addMinutes,
-  localDateKey,
-  localTime,
-  localToIso,
-  nextWholeHour,
-  overlaps,
-} from './meeting-time';
+import { SeriesScopeChoice, seriesScopes } from './meeting-series-scope';
+import { addMinutes, localDateKey, localTime, localToIso, nextWholeHour, overlaps } from './meeting-time';
 
 const DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 const REPEAT_OPTIONS = [0, 3, 7, 11, 25, 51] as const;
@@ -104,7 +98,14 @@ function MeetingForm({
   const [location, setLocation] = useState(meeting?.location ?? '');
   const [onlineUrl, setOnlineUrl] = useState(meeting?.onlineUrl ?? '');
   const [agenda, setAgenda] = useState(meeting?.agenda ?? '');
-  const [repeatWeeks, setRepeatWeeks] = useState(0);
+  // Editing: how many weekly occurrences follow this one now (counted from this meeting).
+  const initialRepeat = meeting?.series ? meeting.followingCount : 0;
+  const [repeatWeeks, setRepeatWeeks] = useState(initialRepeat);
+  const repeatChanged = editing && repeatWeeks !== initialRepeat;
+  const repeatOptions = [...new Set<number>([...REPEAT_OPTIONS, initialRepeat])].sort((a, b) => a - b);
+  // A meeting in a series asks which occurrences a change applies to before saving (as Google Calendar does).
+  const [askScope, setAskScope] = useState(false);
+  const [scope, setScope] = useState<MeetingSeriesScope>('this');
   const [attendeeIds, setAttendeeIds] = useState<Set<string>>(
     () => new Set(meeting ? meeting.attendees.map((a) => a.userId) : []),
   );
@@ -157,6 +158,31 @@ function MeetingForm({
 
   const pending = create.isPending || update.isPending;
 
+  const saveEdit = (chosen?: MeetingSeriesScope) => {
+    if (!meeting || !startIso || !endIso) return;
+    const ids = [...attendeeIds].filter((id) => id !== organizerId);
+    update.mutate(
+      {
+        title: title.trim(),
+        startAt: startIso,
+        endAt: endIso,
+        location: location.trim() || null,
+        onlineUrl: onlineUrl.trim() || null,
+        agenda: agenda || null,
+        attendeeIds: ids,
+        scope: chosen,
+        repeatWeeks: repeatChanged ? repeatWeeks : undefined,
+      },
+      {
+        onSuccess: onClose,
+        onError: (err: unknown) => {
+          setAskScope(false);
+          setError(err instanceof ApiError ? err.message : t('errorSave'));
+        },
+      },
+    );
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -165,18 +191,12 @@ function MeetingForm({
     const ids = [...attendeeIds].filter((id) => id !== organizerId);
     const onError = (err: unknown) => setError(err instanceof ApiError ? err.message : t('errorSave'));
     if (meeting) {
-      update.mutate(
-        {
-          title: title.trim(),
-          startAt: startIso,
-          endAt: endIso,
-          location: location.trim() || null,
-          onlineUrl: onlineUrl.trim() || null,
-          agenda: agenda || null,
-          attendeeIds: ids,
-        },
-        { onSuccess: onClose, onError },
-      );
+      if (meeting.series) {
+        setScope(seriesScopes(meeting, repeatChanged)[0]!);
+        setAskScope(true);
+        return;
+      }
+      saveEdit();
     } else {
       create.mutate(
         {
@@ -202,8 +222,35 @@ function MeetingForm({
   };
 
   return (
-    <Modal open onClose={onClose} title={editing ? t('editTitle') : t('createTitle')} className="max-w-2xl">
-      <form onSubmit={submit} className="flex flex-col gap-4">
+    <Modal
+      open
+      onClose={onClose}
+      title={askScope ? t('scopeTitle') : editing ? t('editTitle') : t('createTitle')}
+      className={askScope ? 'max-w-md' : 'max-w-2xl'}
+    >
+      {askScope && meeting && (
+        <div className="flex flex-col gap-4">
+          <SeriesScopeChoice
+            meeting={meeting}
+            value={scope}
+            onChange={setScope}
+            name="edit-scope"
+            onlyFollowing={repeatChanged}
+          />
+          <p className="text-xs text-ink-muted">
+            {repeatChanged ? t('scopeRepeatHint') : scope === 'this' ? t('scopeThisHint') : t('scopeOthersHint')}
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="ghost" onClick={() => setAskScope(false)}>
+              {t('back')}
+            </Button>
+            <Button type="button" onClick={() => saveEdit(scope)} disabled={pending}>
+              {t('apply')}
+            </Button>
+          </div>
+        </div>
+      )}
+      <form onSubmit={submit} className={askScope ? 'hidden' : 'flex flex-col gap-4'}>
         <FormField label={t('title')} htmlFor="meeting-title">
           <Input
             id="meeting-title"
@@ -274,17 +321,19 @@ function MeetingForm({
               ))}
             </Select>
           </FormField>
-          {!editing && (
-            <FormField label={t('repeat')} htmlFor="meeting-repeat">
-              <Select id="meeting-repeat" value={repeatWeeks} onChange={(e) => setRepeatWeeks(Number(e.target.value))}>
-                {REPEAT_OPTIONS.map((n) => (
-                  <option key={n} value={n}>
-                    {n === 0 ? t('repeatNone') : t('repeatWeekly', { count: n + 1 })}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-          )}
+          <FormField
+            label={t('repeat')}
+            htmlFor="meeting-repeat"
+            hint={meeting?.series ? t('repeatFromHere') : undefined}
+          >
+            <Select id="meeting-repeat" value={repeatWeeks} onChange={(e) => setRepeatWeeks(Number(e.target.value))}>
+              {repeatOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? t('repeatNone') : t('repeatWeekly', { count: n + 1 })}
+                </option>
+              ))}
+            </Select>
+          </FormField>
           <FormField label={t('location')} htmlFor="meeting-location">
             <Input
               id="meeting-location"

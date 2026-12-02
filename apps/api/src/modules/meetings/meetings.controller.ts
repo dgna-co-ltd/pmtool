@@ -14,6 +14,7 @@ import {
   CreateMeetingInput,
   createMeetingSchema,
   deleteMeetingQuerySchema,
+  MeetingSeriesScope,
   ListMeetingsQuery,
   listMeetingsQuerySchema,
   MeetingDetailDto,
@@ -134,7 +135,7 @@ export class MeetingsController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('meetingId') meetingId: string,
     @Query(new ZodValidationPipe(deleteMeetingQuerySchema))
-    query: { scope?: 'this' | 'following' },
+    query: { scope?: MeetingSeriesScope },
   ): Promise<{ data: { deleted: number } }> {
     return {
       data: await this.meetings.remove(

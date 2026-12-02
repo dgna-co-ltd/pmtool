@@ -2114,7 +2114,14 @@
       "save": "Save",
       "errorTitle": "Enter a title.",
       "errorTime": "The end must be after the start.",
-      "errorSave": "Could not save the meeting. Try again."
+      "errorSave": "Could not save the meeting. Try again.",
+      "repeatFromHere": "Counted from this meeting",
+      "scopeTitle": "Edit recurring meeting",
+      "back": "Back",
+      "apply": "Save changes",
+      "scopeThisHint": "Only this meeting changes; the others stay as they are.",
+      "scopeOthersHint": "The other meetings only take what you just changed; a time change moves them by the same amount. Meetings already held stay as they are.",
+      "scopeRepeatHint": "Occurrences counted from this meeting: new ones are added at the end of the series, or the last ones are removed."
     },
     "detail": {
       "back": "Meetings",
@@ -2155,8 +2162,6 @@
       "responseSummary": "{accepted} going · {declined} declined · {pending} no answer",
       "deleteTitle": "Delete meeting?",
       "deleteBody": "Delete “{title}”. This cannot be undone; invitees get a cancellation on Telegram.",
-      "deleteThis": "Only this meeting",
-      "deleteFollowing": "This and the {count} following meetings in the series",
       "deleteKeepsTasks": "Action items already created stay in the project.",
       "deleted": "Deleted {count, plural, =1 {the meeting} other {# meetings}}"
     },
@@ -2182,6 +2187,13 @@
       "scheduleThisDay": "+ Schedule on this day",
       "scheduleOn": "Schedule a meeting on {day}",
       "clickToSchedule": "Click an empty spot to schedule a meeting then"
+    },
+    "series": {
+      "legend": "Apply to",
+      "this": "This meeting",
+      "following": "{count, plural, =0 {This and following meetings} other {This and the # following meetings}}",
+      "all": "All {count} meetings in the series",
+      "position": "meeting {index} of {total}"
     }
   }
 }

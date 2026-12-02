@@ -12,6 +12,13 @@ export const MEETING_MAX_HOURS = 24;
 /** Extra weekly occurrences a series may get at creation. */
 export const MEETING_MAX_REPEAT_WEEKS = 52;
 
+/**
+ * Which occurrences of a weekly series a change applies to, as in Google Calendar: only this one, this one and
+ * the later ones (which then become a series of their own), or every occurrence of the series.
+ */
+export const MEETING_SERIES_SCOPES = ['this', 'following', 'all'] as const;
+export type MeetingSeriesScope = (typeof MEETING_SERIES_SCOPES)[number];
+
 const optionalUrl = z
   .string()
   .max(1000)
@@ -58,6 +65,17 @@ export const updateMeetingSchema = z
     status: z.enum(MEETING_STATUSES).optional(),
     /** Replaces the invitee list when present; the organizer always stays. */
     attendeeIds: z.array(z.string()).max(200).optional(),
+    /**
+     * For a meeting in a series: which occurrences get the change (default "this"). Other occurrences only take
+     * the fields that actually changed here — a time change moves them by the same amount. Minutes and status
+     * always stay with this meeting, and occurrences already marked as held are left alone.
+     */
+    scope: z.enum(MEETING_SERIES_SCOPES).optional(),
+    /**
+     * Weekly occurrences after this one (0 = none). Turns a one-off meeting into a series, or — with scope
+     * "following" — sets how many occurrences the series has from here on (adding or removing at its end).
+     */
+    repeatWeeks: z.number().int().min(0).max(MEETING_MAX_REPEAT_WEEKS).optional(),
   })
   .refine(endsAfterStart, { message: 'Giờ kết thúc phải sau giờ bắt đầu', path: ['endAt'] })
   .refine(notTooLong, { message: `Một cuộc họp không quá ${MEETING_MAX_HOURS} giờ`, path: ['endAt'] });
@@ -81,8 +99,8 @@ export const listMeetingsQuerySchema = z.object({
 export type ListMeetingsQuery = z.infer<typeof listMeetingsQuerySchema>;
 
 export const deleteMeetingQuerySchema = z.object({
-  /** "following" also deletes the later occurrences of the same weekly series. */
-  scope: z.enum(['this', 'following']).optional(),
+  /** "following" also deletes the later occurrences of the same weekly series; "all" the whole series. */
+  scope: z.enum(MEETING_SERIES_SCOPES).optional(),
 });
 
 const meetingPersonSchema = z.object({
@@ -137,5 +155,7 @@ export const meetingDetailSchema = meetingSchema.extend({
   actionTasks: z.array(meetingActionTaskSchema),
   /** Later occurrences of the same series (for "delete this and following"). */
   followingCount: z.number(),
+  /** Where this meeting sits in its weekly series (1-based), or null for a one-off meeting. */
+  series: z.object({ index: z.number(), total: z.number() }).nullable(),
 });
 export type MeetingDetailDto = z.infer<typeof meetingDetailSchema>;

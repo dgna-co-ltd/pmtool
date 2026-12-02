@@ -4,6 +4,7 @@ import type {
   ListMeetingsQuery,
   MeetingDetailDto,
   MeetingDto,
+  MeetingSeriesScope,
   RespondMeetingInput,
   UpdateMeetingInput,
 } from '@pmtool/shared-types';
@@ -44,12 +45,18 @@ export function useMeeting(orgSlug: string | undefined, meetingId: string | unde
   });
 }
 
-/** Puts a fresh detail into the cache and refetches every list (times, attendees and answers show there). */
+/**
+ * Puts a fresh detail into the cache and refetches every list (times, attendees and answers show there) — and,
+ * with `everything`, the other meetings' details too (a change to a series reaches its other occurrences).
+ */
 function useSettle(orgSlug: string | undefined) {
   const queryClient = useQueryClient();
-  return (meeting?: MeetingDetailDto) => {
+  return (meeting?: MeetingDetailDto, everything = false) => {
     if (meeting) queryClient.setQueryData(meetingKeys.detail(orgSlug ?? '', meeting.id), meeting);
-    queryClient.invalidateQueries({ queryKey: [...meetingKeys.all(orgSlug ?? ''), 'list'] });
+    queryClient.invalidateQueries({
+      queryKey: everything ? meetingKeys.all(orgSlug ?? '') : [...meetingKeys.all(orgSlug ?? ''), 'list'],
+      predicate: (q) => !meeting || q.queryKey[4] !== meeting.id,
+    });
   };
 }
 
@@ -67,7 +74,7 @@ export function useUpdateMeeting(orgSlug: string | undefined, meetingId: string 
   return useMutation({
     mutationFn: (input: UpdateMeetingInput) =>
       apiRequest<MeetingDetailDto>(`${base(orgSlug!)}/${meetingId}`, { method: 'PATCH', body: input }),
-    onSuccess: (m) => settle(m),
+    onSuccess: (m, input) => settle(m, Boolean(m.seriesId) || input.repeatWeeks !== undefined || Boolean(input.scope)),
   });
 }
 
@@ -83,7 +90,7 @@ export function useRespondMeeting(orgSlug: string | undefined, meetingId: string
 export function useDeleteMeeting(orgSlug: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ meetingId, scope }: { meetingId: string; scope?: 'this' | 'following' }) =>
+    mutationFn: ({ meetingId, scope }: { meetingId: string; scope?: MeetingSeriesScope }) =>
       apiRequest<{ deleted: number }>(`${base(orgSlug!)}/${meetingId}${scope ? `?scope=${scope}` : ''}`, {
         method: 'DELETE',
       }),

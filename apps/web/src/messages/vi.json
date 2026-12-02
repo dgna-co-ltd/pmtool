@@ -2114,7 +2114,14 @@
       "save": "Lưu",
       "errorTitle": "Nhập tiêu đề cuộc họp.",
       "errorTime": "Giờ kết thúc phải sau giờ bắt đầu.",
-      "errorSave": "Không lưu được cuộc họp. Thử lại."
+      "errorSave": "Không lưu được cuộc họp. Thử lại.",
+      "repeatFromHere": "Tính từ buổi này",
+      "scopeTitle": "Sửa cuộc họp định kỳ",
+      "back": "Quay lại",
+      "apply": "Lưu thay đổi",
+      "scopeThisHint": "Chỉ buổi này thay đổi, các buổi khác giữ nguyên.",
+      "scopeOthersHint": "Các buổi khác chỉ nhận những gì bạn vừa đổi; đổi giờ sẽ dời chúng cùng một khoảng. Buổi đã họp xong giữ nguyên.",
+      "scopeRepeatHint": "Số buổi lặp lại tính từ buổi này: thêm buổi mới ở cuối chuỗi, hoặc xoá bớt các buổi cuối."
     },
     "detail": {
       "back": "Lịch họp",
@@ -2155,8 +2162,6 @@
       "responseSummary": "{accepted} tham gia · {declined} từ chối · {pending} chưa trả lời",
       "deleteTitle": "Xoá cuộc họp?",
       "deleteBody": "Xoá “{title}”. Không hoàn tác được; người được mời sẽ nhận thông báo huỷ qua Telegram.",
-      "deleteThis": "Chỉ cuộc họp này",
-      "deleteFollowing": "Cuộc họp này và {count} buổi sau trong chuỗi",
       "deleteKeepsTasks": "Các việc cần làm đã tạo vẫn được giữ trong dự án.",
       "deleted": "Đã xoá {count, plural, =1 {cuộc họp} other {# cuộc họp}}"
     },
@@ -2182,6 +2187,13 @@
       "scheduleThisDay": "+ Lên lịch ngày này",
       "scheduleOn": "Lên lịch họp {day}",
       "clickToSchedule": "Bấm vào chỗ trống để lên lịch họp giờ đó"
+    },
+    "series": {
+      "legend": "Áp dụng cho",
+      "this": "Chỉ cuộc họp này",
+      "following": "{count, plural, =0 {Cuộc họp này và các buổi sau} other {Cuộc họp này và # buổi sau}}",
+      "all": "Tất cả {count} cuộc họp trong chuỗi",
+      "position": "buổi {index}/{total}"
     }
   }
 }

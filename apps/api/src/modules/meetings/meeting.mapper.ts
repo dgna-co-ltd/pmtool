@@ -68,6 +68,7 @@ export function toMeetingDetailDto(
   perms: MeetingPermissions,
   actionTasks: MeetingActionTaskDto[],
   followingCount: number,
+  series: MeetingDetailDto['series'] = null,
 ): MeetingDetailDto {
-  return { ...toMeetingDto(m, perms), actionTasks, followingCount };
+  return { ...toMeetingDto(m, perms), actionTasks, followingCount, series };
 }

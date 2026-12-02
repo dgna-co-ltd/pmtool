@@ -57,7 +57,9 @@ test('a weekly project meeting: invite, answer, minutes, action items, delete th
   await dialog.getByRole('button', { name: 'Lên lịch', exact: true }).click();
 
   // Lands on the meeting page.
-  await expect(page.getByRole('heading', { name: 'Giao ban dự án' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Giao ban dự án' })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByText('09:00–09:30')).toBeVisible();
   await expect(page.getByText('Phòng họp tầng 3')).toBeVisible();
   await expect(page.locator('li', { hasText: member.fullName }).getByText('Chưa trả lời')).toBeVisible();
@@ -97,10 +99,13 @@ test('a weekly project meeting: invite, answer, minutes, action items, delete th
 
   // The organizer sees the answer, then deletes this meeting and the rest of the series.
   await page.goto(`/vi/${org.slug}/projects/${project.key}/meetings`);
-  await page.getByRole('link', { name: /Giao ban dự án/ }).first().click();
+  await page
+    .getByRole('link', { name: /Giao ban dự án/ })
+    .first()
+    .click();
   await expect(page.locator('li', { hasText: member.fullName }).getByText('Tham gia')).toBeVisible();
   await page.getByRole('button', { name: 'Xoá' }).click();
-  await page.getByRole('radio', { name: 'Cuộc họp này và 3 buổi sau trong chuỗi' }).check();
+  await page.getByRole('radio', { name: 'Tất cả 4 cuộc họp trong chuỗi' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await page.waitForURL(new RegExp(`projects/${project.key}/meetings$`));
   await expect(page.getByText('Chưa có cuộc họp nào sắp tới.')).toBeVisible();
@@ -124,7 +129,9 @@ test('an organization-wide meeting on a phone: readable without sideways scrolli
   await dialog.getByLabel('Link họp trực tuyến').fill('https://meet.google.com/abc-defg-hij');
   await dialog.getByRole('button', { name: 'Lên lịch', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: /Họp toàn công ty/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: /Họp toàn công ty/ })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByText('Toàn tổ chức')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Vào họp' })).toHaveAttribute('href', /meet\.google\.com/);
   await expect(page.getByText(/Chỉ cuộc họp của một dự án mới tạo được việc cần làm/)).toBeVisible();
@@ -162,7 +169,9 @@ test('week and month calendars: click a slot to schedule, come back to the same 
   await expect(dialog.getByLabel('Bắt đầu')).toHaveValue('10:00');
   await dialog.getByLabel('Tiêu đề').fill('Họp kế hoạch quý');
   await dialog.getByRole('button', { name: 'Lên lịch', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Họp kế hoạch quý' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Họp kế hoạch quý' })).toBeVisible({
+    timeout: 15_000,
+  });
 
   // The browser's Back lands on the same week view, with the meeting in the grid…
   await page.goBack();
@@ -176,7 +185,9 @@ test('week and month calendars: click a slot to schedule, come back to the same 
   // Month view: the meeting shows in today's cell and in the selected-day list.
   await page.getByRole('tab', { name: 'Tháng' }).click();
   await expect(page).toHaveURL(/view=month/);
-  await expect(page.getByRole('gridcell', { selected: true }).getByRole('link', { name: /Họp kế hoạch quý/ })).toBeVisible();
+  await expect(
+    page.getByRole('gridcell', { selected: true }).getByRole('link', { name: /Họp kế hoạch quý/ }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Tháng sau' }).click();
   await expect(page.getByText('Không có cuộc họp.')).toBeVisible();
   await page.getByRole('button', { name: 'Hôm nay' }).click();
@@ -192,4 +203,86 @@ test('week and month calendars: click a slot to schedule, come back to the same 
   await page.getByRole('tab', { name: 'Tuần' }).click();
   await expect(page.getByRole('link', { name: /Họp kế hoạch quý/ })).toBeVisible();
   await noHorizontalOverflow(page);
+});
+
+test('editing a weekly series like Google Calendar: this and following, how often it repeats, all of them', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const owner = makeUser('meetseries');
+  await registerUser(page, owner);
+  const org = makeOrg('meetseries');
+  await createOrganization(page, org);
+
+  await page.goto(`/vi/${org.slug}/meetings`);
+  await page.getByRole('button', { name: '+ Lên lịch họp' }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tiêu đề').fill('Họp sprint');
+  await dialog.getByLabel('Ngày').fill(await tomorrow(page));
+  await dialog.getByLabel('Bắt đầu').fill('09:00');
+  await dialog.getByLabel('Lặp lại').selectOption({ label: 'Hàng tuần, 4 buổi' });
+  await dialog.getByRole('button', { name: 'Lên lịch', exact: true }).click();
+  await expect(page.getByText('↻ Hàng tuần · buổi 1/4')).toBeVisible({ timeout: 15_000 });
+
+  // Second meeting: new title and time for it and the later ones — they split off into their own series.
+  await page.goto(`/vi/${org.slug}/meetings`);
+  await page
+    .getByRole('link', { name: /Họp sprint/ })
+    .nth(1)
+    .click();
+  await expect(page.getByText('↻ Hàng tuần · buổi 2/4')).toBeVisible();
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tiêu đề').fill('Họp sprint (giờ mới)');
+  await dialog.getByLabel('Bắt đầu').fill('10:00');
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog.getByRole('radio')).toHaveCount(3);
+  await dialog.getByRole('radio', { name: 'Cuộc họp này và 2 buổi sau' }).check();
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByRole('heading', { name: 'Họp sprint (giờ mới)' })).toBeVisible();
+  await expect(page.getByText('↻ Hàng tuần · buổi 1/3')).toBeVisible();
+  await expect(page.getByText(/10:00–11:00/)).toBeVisible();
+
+  await page.goto(`/vi/${org.slug}/meetings`);
+  await expect(page.getByRole('link', { name: /Họp sprint \(giờ mới\)/ })).toHaveCount(3);
+  await expect(page.getByRole('link', { name: /Họp sprint/ })).toHaveCount(4);
+
+  // Repeat it 5 times from here: only "this and following" is offered.
+  await page
+    .getByRole('link', { name: /Họp sprint \(giờ mới\)/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Lặp lại')).toHaveValue('2');
+  await dialog.getByLabel('Lặp lại').selectOption({ label: 'Hàng tuần, 4 buổi' });
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog.getByRole('radio')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('↻ Hàng tuần · buổi 1/4')).toBeVisible();
+
+  // A place for all of them.
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Địa điểm').fill('Phòng Sprint');
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await dialog.getByRole('radio', { name: 'Tất cả 4 cuộc họp trong chuỗi' }).check();
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Phòng Sprint')).toBeVisible();
+  await page.goto(`/vi/${org.slug}/meetings`);
+  await page
+    .getByRole('link', { name: /Họp sprint \(giờ mới\)/ })
+    .last()
+    .click();
+  await expect(page.getByText('↻ Hàng tuần · buổi 4/4')).toBeVisible();
+  await expect(page.getByText('Phòng Sprint')).toBeVisible();
+
+  // Delete the whole series from its last meeting; the first meeting (on its own now) stays.
+  await page.getByRole('button', { name: 'Xoá' }).click();
+  await page.getByRole('radio', { name: 'Tất cả 4 cuộc họp trong chuỗi' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
+  await page.waitForURL(new RegExp(`${org.slug}/meetings$`));
+  await expect(page.getByRole('link', { name: /Họp sprint/ })).toHaveCount(1);
+  await page.getByRole('link', { name: /Họp sprint/ }).click();
+  await expect(page.getByText(/Hàng tuần/)).toHaveCount(0);
 });

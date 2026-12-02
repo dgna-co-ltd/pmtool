@@ -2,15 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  ApiError,
-  useDeleteMeeting,
-  useMe,
-  useMeeting,
-  useRespondMeeting,
-  useUpdateMeeting,
-} from '@pmtool/api-client';
-import type { MeetingDetailDto, MeetingResponse } from '@pmtool/shared-types';
+import { ApiError, useDeleteMeeting, useMe, useMeeting, useRespondMeeting, useUpdateMeeting } from '@pmtool/api-client';
+import type { MeetingDetailDto, MeetingResponse, MeetingSeriesScope } from '@pmtool/shared-types';
 import { Badge, Button, Card, Modal, useToast } from '@pmtool/ui';
 import { Link, useRouter } from '../../i18n/navigation';
 import { UserAvatar } from '../people/user-avatar';
@@ -18,6 +11,7 @@ import { QuickAddTask } from '../tasks/quick-add-task';
 import { TaskStatusBadge } from '../tasks/task-badges';
 import { formatDate } from '../../lib/date-input';
 import { MeetingFormModal } from './meeting-form-modal';
+import { SeriesScopeChoice } from './meeting-series-scope';
 import { downloadIcs, googleCalendarUrl, localTime } from './meeting-time';
 
 const RESPONSE_VARIANT: Record<MeetingResponse, 'success' | 'danger' | 'neutral'> = {
@@ -57,7 +51,7 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
   const del = useDeleteMeeting(orgSlug);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteScope, setDeleteScope] = useState<'this' | 'following'>('this');
+  const [deleteScope, setDeleteScope] = useState<MeetingSeriesScope>('this');
 
   const start = new Date(m.startAt);
   const end = new Date(m.endAt);
@@ -111,7 +105,11 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
               <Badge variant={m.status === 'CANCELLED' ? 'danger' : m.status === 'DONE' ? 'success' : 'info'}>
                 {t(`status.${m.status}`)}
               </Badge>
-              {m.seriesId && <span>↻ {t('weekly')}</span>}
+              {m.series && (
+                <span>
+                  ↻ {t('weekly')} · {t('series.position', { index: m.series.index, total: m.series.total })}
+                </span>
+              )}
               {m.project ? (
                 <Link
                   href={`/${orgSlug}/projects/${m.project.key}/meetings`}
@@ -234,8 +232,7 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
 
           <Card className="p-4 sm:p-6">
             <h2 className="text-sm font-semibold text-ink-primary">
-              {t('detail.actionItems')}{' '}
-              <span className="font-normal text-ink-muted">({m.actionTasks.length})</span>
+              {t('detail.actionItems')} <span className="font-normal text-ink-muted">({m.actionTasks.length})</span>
             </h2>
             {m.project ? (
               <>
@@ -250,15 +247,9 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
                         <span className="mr-1.5 text-xs text-ink-muted">{task.humanKey}</span>
                         <span className={task.status === 'DONE' ? 'line-through' : undefined}>{task.title}</span>
                       </Link>
-                      {task.dueDate && (
-                        <span className="text-xs text-ink-secondary">{formatDate(task.dueDate)}</span>
-                      )}
+                      {task.dueDate && <span className="text-xs text-ink-secondary">{formatDate(task.dueDate)}</span>}
                       {task.assignee && (
-                        <UserAvatar
-                          userId={task.assignee.id}
-                          name={task.assignee.fullName}
-                          className="h-6 w-6"
-                        />
+                        <UserAvatar userId={task.assignee.id} name={task.assignee.fullName} className="h-6 w-6" />
                       )}
                     </li>
                   ))}
@@ -338,20 +329,8 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title={t('detail.deleteTitle')}>
         <div className="flex flex-col gap-3 text-sm">
           <p className="text-ink-secondary">{t('detail.deleteBody', { title: m.title })}</p>
-          {m.followingCount > 0 && (
-            <fieldset className="flex flex-col gap-2">
-              {(['this', 'following'] as const).map((s) => (
-                <label key={s} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="delete-scope"
-                    checked={deleteScope === s}
-                    onChange={() => setDeleteScope(s)}
-                  />
-                  {s === 'this' ? t('detail.deleteThis') : t('detail.deleteFollowing', { count: m.followingCount })}
-                </label>
-              ))}
-            </fieldset>
+          {m.series && (
+            <SeriesScopeChoice meeting={m} value={deleteScope} onChange={setDeleteScope} name="delete-scope" />
           )}
           {m.actionTasks.length > 0 && <p className="text-xs text-ink-muted">{t('detail.deleteKeepsTasks')}</p>}
           <div className="mt-2 flex justify-end gap-3">
@@ -438,9 +417,12 @@ function NotesCard({
     }
   }, [mutation.isPending, mutation.isSuccess]);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
   const flush = (v: string) => {
     if (timer.current) clearTimeout(timer.current);
