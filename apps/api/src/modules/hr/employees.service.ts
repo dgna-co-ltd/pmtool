@@ -9,11 +9,13 @@ import { Employee, EmployeePersonal, OrgRole, Prisma } from '@prisma/client';
 import {
   CreateEmployeeData,
   EMPLOYEE_ENCRYPTED_FIELDS,
+  EmployeePositionData,
   UpdateEmployeeData,
   UpsertEmployeePersonalData,
 } from '@pmtool/shared-types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertOrgMembers } from '../../common/guards/org-members.util';
+import { EMPLOYEE_INCLUDE, EmployeeWithPositions } from './hr.mapper';
 import { toDbDate, wouldCreateCycle } from './org-tree';
 import { PiiCrypto } from './pii-crypto';
 
@@ -35,16 +37,21 @@ export class EmployeesService {
     private readonly crypto: PiiCrypto,
   ) {}
 
-  list(organizationId: string): Promise<Employee[]> {
+  list(organizationId: string): Promise<EmployeeWithPositions[]> {
     return this.prisma.db.employee.findMany({
       where: { organizationId },
       orderBy: { fullName: 'asc' },
+      include: EMPLOYEE_INCLUDE,
     });
   }
 
-  async getOrThrow(organizationId: string, id: string): Promise<Employee> {
+  async getOrThrow(
+    organizationId: string,
+    id: string,
+  ): Promise<EmployeeWithPositions> {
     const e = await this.prisma.db.employee.findFirst({
       where: { id, organizationId },
+      include: EMPLOYEE_INCLUDE,
     });
     if (!e) throw new NotFoundException('Không tìm thấy hồ sơ nhân sự');
     return e;
@@ -54,10 +61,17 @@ export class EmployeesService {
     organizationId: string,
     actorId: string,
     input: CreateEmployeeData,
-  ): Promise<Employee> {
+  ): Promise<EmployeeWithPositions> {
     await this.validateLinks(organizationId, null, input);
     assertDates(input.startDate, input.endDate);
-    return this.prisma.db.employee.create({
+    const positions = input.positions ?? [];
+    await this.validatePositions(
+      organizationId,
+      null,
+      input.departmentId,
+      positions,
+    );
+    const created = await this.prisma.db.employee.create({
       data: {
         organizationId,
         createdById: actorId,
@@ -75,15 +89,30 @@ export class EmployeesService {
         status: input.status,
       },
     });
+    if (positions.length > 0)
+      await this.replacePositions(organizationId, created.id, positions);
+    return this.getOrThrow(organizationId, created.id);
   }
 
   async update(
     organizationId: string,
     id: string,
     input: UpdateEmployeeData,
-  ): Promise<Employee> {
+  ): Promise<EmployeeWithPositions> {
     const current = await this.getOrThrow(organizationId, id);
     await this.validateLinks(organizationId, current, input);
+    if (input.positions) {
+      const primary =
+        input.departmentId !== undefined
+          ? input.departmentId
+          : current.departmentId;
+      await this.validatePositions(
+        organizationId,
+        current.id,
+        primary,
+        input.positions,
+      );
+    }
     const start =
       input.startDate !== undefined
         ? input.startDate
@@ -93,7 +122,7 @@ export class EmployeesService {
         ? input.endDate
         : (current.endDate?.toISOString().slice(0, 10) ?? null);
     assertDates(start, end);
-    return this.prisma.db.employee.update({
+    await this.prisma.db.employee.update({
       where: { id },
       data: {
         fullName: input.fullName,
@@ -109,6 +138,57 @@ export class EmployeesService {
         contractType: input.contractType,
         status: input.status,
       },
+    });
+    if (input.positions)
+      await this.replacePositions(organizationId, id, input.positions);
+    return this.getOrThrow(organizationId, id);
+  }
+
+  /**
+   * Makes the secondary positions exactly `positions`: rows for departments that stay are updated in place (so the
+   * change history shows a title change, not a delete + create), the rest are added or removed.
+   */
+  private async replacePositions(
+    organizationId: string,
+    employeeId: string,
+    positions: EmployeePositionData[],
+  ): Promise<void> {
+    const existing = await this.prisma.db.employeePosition.findMany({
+      where: { organizationId, employeeId },
+    });
+    const byDept = new Map(existing.map((p) => [p.departmentId, p]));
+    const keep = new Set(positions.map((p) => p.departmentId));
+    await this.prisma.db.$transaction(async (tx) => {
+      const stale = existing.filter((p) => !keep.has(p.departmentId));
+      if (stale.length > 0)
+        await tx.employeePosition.deleteMany({
+          where: { organizationId, id: { in: stale.map((p) => p.id) } },
+        });
+      for (const [orderIndex, p] of positions.entries()) {
+        const data = {
+          jobTitle: p.jobTitle ?? null,
+          managerId: p.managerId ?? null,
+          orderIndex,
+        };
+        const row = byDept.get(p.departmentId);
+        if (row) {
+          if (
+            row.jobTitle !== data.jobTitle ||
+            row.managerId !== data.managerId ||
+            row.orderIndex !== orderIndex
+          )
+            await tx.employeePosition.update({ where: { id: row.id }, data });
+        } else {
+          await tx.employeePosition.create({
+            data: {
+              organizationId,
+              employeeId,
+              departmentId: p.departmentId,
+              ...data,
+            },
+          });
+        }
+      }
     });
   }
 
@@ -224,6 +304,44 @@ export class EmployeesService {
   }
 
   /* -------------------------------------------------------------- validation */
+
+  private async validatePositions(
+    organizationId: string,
+    employeeId: string | null,
+    primaryDepartmentId: string | null | undefined,
+    positions: EmployeePositionData[],
+  ): Promise<void> {
+    if (positions.length === 0) return;
+    if (
+      primaryDepartmentId &&
+      positions.some((p) => p.departmentId === primaryDepartmentId)
+    ) {
+      throw new BadRequestException(
+        'Vị trí kiêm nhiệm không được trùng phòng ban chính',
+      );
+    }
+    const deptIds = [...new Set(positions.map((p) => p.departmentId))];
+    const depts = await this.prisma.db.department.count({
+      where: { organizationId, id: { in: deptIds } },
+    });
+    if (depts !== deptIds.length)
+      throw new BadRequestException('Phòng ban không thuộc tổ chức này');
+    const managerIds = [
+      ...new Set(positions.flatMap((p) => (p.managerId ? [p.managerId] : []))),
+    ];
+    if (employeeId && managerIds.includes(employeeId)) {
+      throw new BadRequestException(
+        'Không thể chọn chính người này làm quản lý ở vị trí kiêm nhiệm',
+      );
+    }
+    if (managerIds.length > 0) {
+      const found = await this.prisma.db.employee.count({
+        where: { organizationId, id: { in: managerIds } },
+      });
+      if (found !== managerIds.length)
+        throw new BadRequestException('Người quản lý không thuộc tổ chức này');
+    }
+  }
 
   private async validateLinks(
     organizationId: string,

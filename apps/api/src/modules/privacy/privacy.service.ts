@@ -102,6 +102,7 @@ export class PrivacyService {
         where: { userId },
         include: {
           personal: true,
+          positions: { orderBy: { orderIndex: 'asc' } },
           organization: { select: { name: true, slug: true } },
         },
       }),
@@ -207,7 +208,13 @@ export class PrivacyService {
       db.product.findMany({ where }),
       db.productResearch.findMany({ where }),
       db.department.findMany({ where }),
-      db.employee.findMany({ where, include: { personal: true } }),
+      db.employee.findMany({
+        where,
+        include: {
+          personal: true,
+          positions: { orderBy: { orderIndex: 'asc' } },
+        },
+      }),
       db.meeting.findMany({
         where,
         orderBy: { startAt: 'asc' },

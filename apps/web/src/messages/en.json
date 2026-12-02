@@ -1668,7 +1668,8 @@
       "ProductResearch": "Research & Design",
       "Department": "Department",
       "Employee": "Employee record",
-      "EmployeePersonal": "Personal information"
+      "EmployeePersonal": "Personal information",
+      "EmployeePosition": "Secondary position"
     },
     "fields": {
       "background": "Background",
@@ -1907,7 +1908,8 @@
       "collapse": "Collapse",
       "empty": "No departments or people yet.",
       "emptyAdminHint": "Create departments in the Departments tab, and add people (or add them from organization members) in the People tab.",
-      "directReports": "{count, plural, =0 {} one {# report} other {# reports}}"
+      "directReports": "{count, plural, =0 {} one {# report} other {# reports}}",
+      "concurrent": "Concurrent"
     },
     "employees": {
       "add": "Add person",
@@ -1927,7 +1929,8 @@
         "manager": "Manager",
         "status": "Status"
       },
-      "hasAccount": "Has a PMTool account"
+      "hasAccount": "Has a PMTool account",
+      "concurrentIn": "+ {department} (secondary)"
     },
     "employeeForm": {
       "createTitle": "Add person",
@@ -1947,7 +1950,16 @@
       "endDate": "End date",
       "contractType": "Contract type",
       "status": "Status",
-      "saved": "Record saved"
+      "saved": "Record saved",
+      "positions": "Secondary positions",
+      "positionsHint": "Other departments this person also works in, with the job title and manager there (optional). The primary position is the Department, Job title and Manager fields above.",
+      "addPosition": "+ Add a secondary position",
+      "pickDepartment": "— Pick a department —",
+      "noPositionManager": "— Manager there (optional) —",
+      "positionDepartment": "Secondary position {n} department",
+      "positionTitle": "Secondary position {n} job title",
+      "positionManager": "Secondary position {n} manager",
+      "removePosition": "Remove secondary position {n}"
     },
     "contract": {
       "PROBATION": "Probation",
@@ -1979,7 +1991,11 @@
       "headOf": "Heads",
       "notSet": "—",
       "linkedAccount": "PMTool account",
-      "notFound": "Employee record not found."
+      "notFound": "Employee record not found.",
+      "positions": "Secondary positions",
+      "alsoAs": "Also:",
+      "positionManager": "manager: <link>{name}</link>",
+      "concurrentReports": "Reports in a secondary position"
     },
     "personal": {
       "title": "Personal information",

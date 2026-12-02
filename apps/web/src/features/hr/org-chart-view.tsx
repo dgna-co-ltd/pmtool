@@ -125,6 +125,9 @@ function DepartmentBranch({ orgSlug, node }: { orgSlug: string; node: Department
   const t = useTranslations('hr.chart');
   const [open, setOpen] = useState(false);
   const others = node.members.filter((m) => m.id !== node.head?.id);
+  const secondary = node.secondary.filter((s) => s.employee.id !== node.head?.id);
+  const headPosition = node.secondary.find((s) => s.employee.id === node.head?.id)?.position;
+  const hidden = others.length + secondary.length;
   return (
     <li>
       <Card className="w-60 p-3 text-left">
@@ -143,21 +146,26 @@ function DepartmentBranch({ orgSlug, node }: { orgSlug: string; node: Department
         </div>
         <div className="mt-2 border-t border-line pt-2">
           {node.head ? (
-            <PersonChip orgSlug={orgSlug} employee={node.head} />
+            <PersonChip
+              orgSlug={orgSlug}
+              employee={node.head}
+              concurrent={!!headPosition}
+              subtitle={headPosition ? headPosition.jobTitle : undefined}
+            />
           ) : (
             <p className="p-1 text-xs italic text-ink-muted">{t('noHead')}</p>
           )}
         </div>
         <div className="mt-1 flex items-center justify-between text-xs text-ink-secondary">
           <span>{t('people', { count: node.total })}</span>
-          {others.length > 0 && (
+          {hidden > 0 && (
             <button
               type="button"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
               className="font-medium text-action-primary hover:underline"
             >
-              {open ? t('collapse') : `${t('expand')} (${others.length})`}
+              {open ? t('collapse') : `${t('expand')} (${hidden})`}
             </button>
           )}
         </div>
@@ -165,6 +173,15 @@ function DepartmentBranch({ orgSlug, node }: { orgSlug: string; node: Department
           <div className="mt-2 flex max-h-64 flex-col gap-0.5 overflow-y-auto border-t border-line pt-2">
             {others.map((e) => (
               <PersonChip key={e.id} orgSlug={orgSlug} employee={e} />
+            ))}
+            {secondary.map(({ employee, position }) => (
+              <PersonChip
+                key={`${employee.id}:${position.id}`}
+                orgSlug={orgSlug}
+                employee={employee}
+                subtitle={position.jobTitle}
+                concurrent
+              />
             ))}
           </div>
         )}
@@ -196,18 +213,20 @@ function PersonBranch({
     <li>
       <Card className="w-56 p-2 text-left">
         <PersonChip orgSlug={orgSlug} employee={e} />
-        {(dept || node.reports.length > 0) && (
+        {(dept || node.reports.length + node.concurrent.length > 0) && (
           <p className="truncate px-1 text-xs text-ink-muted">
             {[
               dept,
-              node.reports.length > 0 ? t('directReports', { count: node.reports.length }) : null,
+              node.reports.length + node.concurrent.length > 0
+                ? t('directReports', { count: node.reports.length + node.concurrent.length })
+                : null,
             ]
               .filter(Boolean)
               .join(' · ')}
           </p>
         )}
       </Card>
-      {node.reports.length > 0 && (
+      {node.reports.length + node.concurrent.length > 0 && (
         <ul>
           {node.reports.map((r) => (
             <PersonBranch
@@ -216,6 +235,23 @@ function PersonBranch({
               node={r}
               departmentName={departmentName}
             />
+          ))}
+          {node.concurrent.map(({ employee, position }) => (
+            <li key={`${employee.id}:${position.id}`}>
+              <Card className="w-56 border-dashed p-2 text-left">
+                <PersonChip
+                  orgSlug={orgSlug}
+                  employee={employee}
+                  subtitle={position.jobTitle}
+                  concurrent
+                />
+                {departmentName({ ...employee, departmentId: position.departmentId }) && (
+                  <p className="truncate px-1 text-xs text-ink-muted">
+                    {departmentName({ ...employee, departmentId: position.departmentId })}
+                  </p>
+                )}
+              </Card>
+            </li>
           ))}
         </ul>
       )}

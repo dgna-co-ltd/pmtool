@@ -40,6 +40,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'Department',
   'Employee',
   'EmployeePersonal',
+  'EmployeePosition',
   'Meeting',
   'MeetingAttendee',
 ]);

@@ -44,6 +44,21 @@ export function EmployeeDetail({ orgSlug, employeeId }: { orgSlug: string; emplo
     .filter((e) => e.managerId === employee.id)
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
   const heads = departments.filter((d) => d.headId === employee.id);
+  const positions = employee.positions.flatMap((p) => {
+    const dept = departmentById.get(p.departmentId);
+    return dept ? [{ ...p, department: dept }] : [];
+  });
+  // People who report to this person in one of their secondary positions.
+  const concurrentReports = employees
+    .flatMap((e) =>
+      e.id !== employee.id && e.managerId !== employee.id
+        ? e.positions
+            .filter((p) => p.managerId === employee.id)
+            .map((position) => ({ e, position }))
+        : [],
+    )
+    .filter((r, i, all) => all.findIndex((x) => x.e.id === r.e.id) === i)
+    .sort((a, b) => a.e.fullName.localeCompare(b.e.fullName, 'vi'));
   const account = employee.userId ? members?.find((m) => m.userId === employee.userId) : undefined;
 
   function onDelete() {
@@ -99,6 +114,14 @@ export function EmployeeDetail({ orgSlug, employeeId }: { orgSlug: string; emplo
           <p className="text-sm text-ink-secondary">
             {[employee.jobTitle, department?.name].filter(Boolean).join(' · ')}
           </p>
+          {positions.length > 0 && (
+            <p className="text-sm text-ink-secondary">
+              {t('alsoAs')}{' '}
+              {positions
+                .map((p) => [p.jobTitle, p.department.name].filter(Boolean).join(' · '))
+                .join('; ')}
+            </p>
+          )}
         </div>
         <Badge variant={STATUS_BADGE[employee.status]}>{tStatus(employee.status)}</Badge>
         {canManageHr && (
@@ -126,6 +149,41 @@ export function EmployeeDetail({ orgSlug, employeeId }: { orgSlug: string; emplo
               </div>
             ))}
           </dl>
+          {positions.length > 0 && (
+            <section className="mt-5 border-t border-line pt-4">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                {t('positions')} ({positions.length})
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {positions.map((p) => {
+                  const m = p.managerId ? employeeById.get(p.managerId) : undefined;
+                  return (
+                    <li key={p.id} className="text-sm text-ink-primary">
+                      <span className="font-medium">{p.department.name}</span>
+                      {p.jobTitle && <span> · {p.jobTitle}</span>}
+                      {m && (
+                        <span className="text-ink-secondary">
+                          {' '}
+                          ·{' '}
+                          {t.rich('positionManager', {
+                            name: m.fullName,
+                            link: (chunks) => (
+                              <Link
+                                href={`/${orgSlug}/people/employees/${m.id}`}
+                                className="hover:underline"
+                              >
+                                {chunks}
+                              </Link>
+                            ),
+                          })}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </Card>
 
         <Card className="flex flex-col gap-4 p-6">
@@ -153,6 +211,26 @@ export function EmployeeDetail({ orgSlug, employeeId }: { orgSlug: string; emplo
               <p className="text-sm text-ink-muted">{t('notSet')}</p>
             )}
           </section>
+          {concurrentReports.length > 0 && (
+            <section>
+              <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                {t('concurrentReports')} ({concurrentReports.length})
+              </h2>
+              <div className="flex flex-col gap-0.5">
+                {concurrentReports.map(({ e, position }) => (
+                  <PersonChip
+                    key={e.id}
+                    orgSlug={orgSlug}
+                    employee={e}
+                    subtitle={[position.jobTitle, departmentById.get(position.departmentId)?.name]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    concurrent
+                  />
+                ))}
+              </div>
+            </section>
+          )}
           {heads.length > 0 && (
             <section>
               <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">

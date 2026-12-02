@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   CONTRACT_TYPES,
   EMPLOYMENT_STATUSES,
+  MAX_SECONDARY_POSITIONS,
   type ContractType,
   type EmployeeDto,
   type EmploymentStatus,
@@ -33,7 +34,24 @@ interface FormState {
   endDate: string;
   contractType: ContractType | '';
   status: EmploymentStatus;
+  positions: PositionRow[];
 }
+
+interface PositionRow {
+  /** Local key for React; not sent. */
+  key: string;
+  departmentId: string;
+  jobTitle: string;
+  managerId: string;
+}
+
+let rowSeq = 0;
+const newRow = (p?: Partial<PositionRow>): PositionRow => ({
+  key: `row-${++rowSeq}`,
+  departmentId: p?.departmentId ?? '',
+  jobTitle: p?.jobTitle ?? '',
+  managerId: p?.managerId ?? '',
+});
 
 const fromEmployee = (e?: EmployeeDto): FormState => ({
   fullName: e?.fullName ?? '',
@@ -48,6 +66,13 @@ const fromEmployee = (e?: EmployeeDto): FormState => ({
   endDate: e?.endDate ?? '',
   contractType: e?.contractType ?? '',
   status: e?.status ?? 'ACTIVE',
+  positions: (e?.positions ?? []).map((p) =>
+    newRow({
+      departmentId: p.departmentId,
+      jobTitle: p.jobTitle ?? '',
+      managerId: p.managerId ?? '',
+    }),
+  ),
 });
 
 /** Create a record, or edit the work information of `employee`. OWNER/ADMIN only (the API enforces it). */
@@ -85,6 +110,11 @@ export function EmployeeFormModal({
       (e) => e.id !== employee?.id && !blocked.has(e.id) && e.status !== 'TERMINATED',
     );
   }, [employees, employee]);
+  // A secondary position reports to its manager as a leaf, so only "not themselves" matters there.
+  const positionManagerOptions = useMemo(
+    () => employees.filter((e) => e.id !== employee?.id && e.status !== 'TERMINATED'),
+    [employees, employee],
+  );
   const accountOptions = useMemo(() => {
     const linked = new Set(
       employees.filter((e) => e.userId && e.id !== employee?.id).map((e) => e.userId),
@@ -116,11 +146,22 @@ export function EmployeeFormModal({
     });
   }
 
+  function setPosition(key: string, patch: Partial<PositionRow>) {
+    setForm((f) => ({
+      ...f,
+      positions: f.positions.map((p) => (p.key === key ? { ...p, ...patch } : p)),
+    }));
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const body = {
       ...form,
       contractType: form.contractType === '' ? undefined : form.contractType,
+      // Rows left without a department are dropped rather than rejected.
+      positions: form.positions
+        .filter((p) => p.departmentId)
+        .map(({ departmentId, jobTitle, managerId }) => ({ departmentId, jobTitle, managerId })),
     };
     if (employee) {
       update.mutate(
@@ -233,6 +274,88 @@ export function EmployeeFormModal({
             </Select>
           </FormField>
         </div>
+
+        <fieldset className="rounded-md border border-line p-3">
+          <legend className="px-1 text-sm font-medium text-ink-primary">{t('positions')}</legend>
+          <p className="mb-2 text-xs text-ink-secondary">{t('positionsHint')}</p>
+          <div className="flex flex-col gap-3">
+            {form.positions.map((row, i) => {
+              const taken = new Set(
+                [
+                  form.departmentId,
+                  ...form.positions.filter((p) => p.key !== row.key).map((p) => p.departmentId),
+                ].filter(Boolean),
+              );
+              return (
+                <div
+                  key={row.key}
+                  className="grid grid-cols-1 gap-2 border-b border-line pb-3 last:border-0 last:pb-0 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:border-0 sm:pb-0"
+                >
+                  <Select
+                    aria-label={t('positionDepartment', { n: i + 1 })}
+                    value={row.departmentId}
+                    onChange={(e) => setPosition(row.key, { departmentId: e.target.value })}
+                  >
+                    <option value="">{t('pickDepartment')}</option>
+                    {deptOptions
+                      .filter((d) => d.id === row.departmentId || !taken.has(d.id))
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {'  '.repeat(d.depth)}
+                          {d.name}
+                        </option>
+                      ))}
+                  </Select>
+                  <Input
+                    aria-label={t('positionTitle', { n: i + 1 })}
+                    placeholder={t('jobTitle')}
+                    maxLength={160}
+                    value={row.jobTitle}
+                    onChange={(e) => setPosition(row.key, { jobTitle: e.target.value })}
+                  />
+                  <Select
+                    aria-label={t('positionManager', { n: i + 1 })}
+                    value={row.managerId}
+                    onChange={(e) => setPosition(row.key, { managerId: e.target.value })}
+                  >
+                    <option value="">{t('noPositionManager')}</option>
+                    {positionManagerOptions.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.fullName}
+                        {m.jobTitle ? ` — ${m.jobTitle}` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('removePosition', { n: i + 1 })}
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        positions: f.positions.filter((p) => p.key !== row.key),
+                      }))
+                    }
+                  >
+                    ✕
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+          {form.positions.length < MAX_SECONDARY_POSITIONS && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              onClick={() => setForm((f) => ({ ...f, positions: [...f.positions, newRow()] }))}
+            >
+              {t('addPosition')}
+            </Button>
+          )}
+        </fieldset>
 
         {error && (
           <p role="alert" className="text-sm text-danger">

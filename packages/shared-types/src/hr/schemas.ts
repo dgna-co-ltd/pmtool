@@ -81,6 +81,37 @@ export type DepartmentDto = z.infer<typeof departmentSchema>;
 
 /* ------------------------------------------------------------------ Employees (work information) */
 
+/** Most secondary positions one person can hold. */
+export const MAX_SECONDARY_POSITIONS = 10;
+
+/** A secondary (concurrent) position: another department, its own job title and, optionally, a manager there. */
+export const employeePositionInputSchema = z.object({
+  departmentId: z.string().min(1, 'Chọn phòng ban cho vị trí kiêm nhiệm'),
+  jobTitle: optionalText(160),
+  managerId: z
+    .string()
+    .optional()
+    .transform((v) => (v === '' ? undefined : v)),
+});
+export type EmployeePositionInput = z.input<typeof employeePositionInputSchema>;
+
+/** The whole list of secondary positions; sending it replaces what was there. */
+const positionsInput = z
+  .array(employeePositionInputSchema)
+  .max(MAX_SECONDARY_POSITIONS, `Tối đa ${MAX_SECONDARY_POSITIONS} vị trí kiêm nhiệm`)
+  .refine(
+    (list) => new Set(list.map((p) => p.departmentId)).size === list.length,
+    'Mỗi phòng ban chỉ chọn một lần cho vị trí kiêm nhiệm',
+  );
+
+export const employeePositionSchema = z.object({
+  id: z.string(),
+  departmentId: z.string(),
+  jobTitle: z.string().nullable(),
+  managerId: z.string().nullable(),
+});
+export type EmployeePositionDto = z.infer<typeof employeePositionSchema>;
+
 export const createEmployeeSchema = z.object({
   fullName: z.string().trim().min(1).max(160),
   userId: z
@@ -112,6 +143,7 @@ export const createEmployeeSchema = z.object({
     .transform((v) => (v === '' ? undefined : v)),
   contractType: z.enum(CONTRACT_TYPES).optional(),
   status: z.enum(EMPLOYMENT_STATUSES).optional(),
+  positions: positionsInput.optional(),
 });
 export type CreateEmployeeInput = z.input<typeof createEmployeeSchema>;
 
@@ -132,6 +164,7 @@ export const updateEmployeeSchema = z.object({
   endDate: clearableDate,
   contractType: z.enum(CONTRACT_TYPES).nullable().optional(),
   status: z.enum(EMPLOYMENT_STATUSES).optional(),
+  positions: positionsInput.optional(),
 });
 export type UpdateEmployeeInput = z.input<typeof updateEmployeeSchema>;
 
@@ -150,6 +183,8 @@ export const employeeSchema = z.object({
   endDate: z.string().nullable(),
   contractType: z.enum(CONTRACT_TYPES).nullable(),
   status: z.enum(EMPLOYMENT_STATUSES),
+  /** Secondary positions, in the order they were entered. */
+  positions: z.array(employeePositionSchema),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -221,3 +256,4 @@ export type UpdateDepartmentData = z.output<typeof updateDepartmentSchema>;
 export type CreateEmployeeData = z.output<typeof createEmployeeSchema>;
 export type UpdateEmployeeData = z.output<typeof updateEmployeeSchema>;
 export type UpsertEmployeePersonalData = z.output<typeof upsertEmployeePersonalSchema>;
+export type EmployeePositionData = z.output<typeof employeePositionInputSchema>;

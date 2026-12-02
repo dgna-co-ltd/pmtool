@@ -13,12 +13,16 @@ export function PersonChip({
   employee,
   subtitle,
   size = 'sm',
+  concurrent = false,
 }: {
   orgSlug: string;
   employee: EmployeeDto;
   subtitle?: string | null;
   size?: 'sm' | 'md';
+  /** Shown here through a secondary position: marked "Concurrent". */
+  concurrent?: boolean;
 }) {
+  const tChart = useTranslations('hr.chart');
   const tStatus = useTranslations('hr.status');
   const line = subtitle !== undefined ? subtitle : employee.jobTitle;
   return (
@@ -31,7 +35,16 @@ export function PersonChip({
         <span className="block truncate text-sm font-medium text-ink-primary">
           {employee.fullName}
         </span>
-        {line && <span className="block truncate text-xs text-ink-secondary">{line}</span>}
+        {(line || concurrent) && (
+          <span className="block truncate text-xs text-ink-secondary">
+            {concurrent && (
+              <span className="mr-1 rounded bg-info-bg px-1 py-px font-medium text-info">
+                {tChart('concurrent')}
+              </span>
+            )}
+            {line}
+          </span>
+        )}
       </span>
       {employee.status !== 'ACTIVE' && (
         <Badge variant={STATUS_BADGE[employee.status]} className="ml-auto shrink-0">

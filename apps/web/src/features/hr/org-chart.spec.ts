@@ -38,6 +38,7 @@ const emp = (id: string, extra: Partial<EmployeeDto> = {}): EmployeeDto => ({
   endDate: null,
   contractType: null,
   status: 'ACTIVE',
+  positions: [],
   createdAt: '',
   updatedAt: '',
   ...extra,
@@ -66,6 +67,28 @@ describe('buildDepartmentTree', () => {
     expect(unassigned.map((e) => e.id)).toEqual(['free']);
   });
 
+  it('shows a secondary position in its department and counts each person once', () => {
+    const depts = [dept('board'), dept('tech', 'board'), dept('rnd', 'board')];
+    const pos = (departmentId: string, managerId: string | null = null) => ({
+      id: `p-${departmentId}`,
+      departmentId,
+      jobTitle: 'Lead',
+      managerId,
+    });
+    const people = [
+      emp('amy', { departmentId: 'tech', positions: [pos('rnd'), pos('board')] }),
+      emp('bo', { departmentId: 'rnd' }),
+    ];
+    const { roots } = buildDepartmentTree(depts, people);
+    const board = roots[0]!;
+    const rnd = board.children.find((c) => c.department.id === 'rnd')!;
+    expect(rnd.members.map((m) => m.id)).toEqual(['bo']);
+    expect(rnd.secondary.map((s) => s.employee.id)).toEqual(['amy']);
+    expect(rnd.total).toBe(2);
+    expect(board.secondary.map((s) => s.employee.id)).toEqual(['amy']);
+    expect(board.total).toBe(2);
+  });
+
   it('survives a missing parent and a loop in the data', () => {
     const { roots } = buildDepartmentTree([dept('a', 'b'), dept('b', 'a'), dept('c', 'gone')], []);
     const ids = (nodes: typeof roots): string[] =>
@@ -88,6 +111,25 @@ describe('buildReportingTree', () => {
     const count = (nodes: typeof roots): number =>
       nodes.reduce((n, p) => n + 1 + count(p.reports), 0);
     expect(count(roots)).toBe(5);
+  });
+});
+
+describe('buildReportingTree with secondary positions', () => {
+  it('lists people under the manager of their secondary position, without repeating the primary line', () => {
+    const roots = buildReportingTree([
+      emp('ceo'),
+      emp('cto', { managerId: 'ceo' }),
+      emp('dev', {
+        managerId: 'cto',
+        positions: [
+          { id: 'p1', departmentId: 'rnd', jobTitle: null, managerId: 'ceo' },
+          { id: 'p2', departmentId: 'qa', jobTitle: null, managerId: 'cto' },
+        ],
+      }),
+    ]);
+    const ceo = roots[0]!;
+    expect(ceo.concurrent.map((c) => c.employee.id)).toEqual(['dev']);
+    expect(ceo.reports[0]!.concurrent).toEqual([]);
   });
 });
 

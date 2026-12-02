@@ -1,18 +1,28 @@
-import type { DepartmentDto, EmployeeDto } from '@pmtool/shared-types';
+import type { DepartmentDto, EmployeeDto, EmployeePositionDto } from '@pmtool/shared-types';
+
+/** A person in a secondary (concurrent) position. */
+export interface SecondaryPlacement {
+  employee: EmployeeDto;
+  position: EmployeePositionDto;
+}
 
 export interface DepartmentNode {
   department: DepartmentDto;
   head: EmployeeDto | null;
-  /** People placed directly in this department, the head first. */
+  /** People placed directly in this department (primary position), the head first. */
   members: EmployeeDto[];
+  /** People who also hold a position here while their primary department is elsewhere. */
+  secondary: SecondaryPlacement[];
   children: DepartmentNode[];
-  /** People in this department and everything below it. */
+  /** Distinct people in this department and everything below it — someone in two of them counts once. */
   total: number;
 }
 
 export interface PersonNode {
   employee: EmployeeDto;
   reports: PersonNode[];
+  /** People who report to this person in a secondary position — shown as leaves, never expanded again. */
+  concurrent: SecondaryPlacement[];
 }
 
 const byName = (a: EmployeeDto, b: EmployeeDto) => a.fullName.localeCompare(b.fullName, 'vi');
@@ -43,24 +53,41 @@ export function buildDepartmentTree(
     } else unassigned.push(e);
   }
 
+  const secondaryOf = new Map<string, SecondaryPlacement[]>();
+  for (const e of employees) {
+    for (const position of e.positions ?? []) {
+      if (!ids.has(position.departmentId) || position.departmentId === e.departmentId) continue;
+      secondaryOf.set(position.departmentId, [
+        ...(secondaryOf.get(position.departmentId) ?? []),
+        { employee: e, position },
+      ]);
+    }
+  }
+
   const visited = new Set<string>();
+  const peopleBelow = new Map<string, Set<string>>();
   const build = (d: DepartmentDto): DepartmentNode => {
     visited.add(d.id);
     const head = d.headId ? (byId.get(d.headId) ?? null) : null;
     const members = [...(membersOf.get(d.id) ?? [])].sort((a, b) =>
       a.id === head?.id ? -1 : b.id === head?.id ? 1 : byName(a, b),
     );
+    const secondary = [...(secondaryOf.get(d.id) ?? [])].sort((a, b) =>
+      a.employee.id === head?.id
+        ? -1
+        : b.employee.id === head?.id
+          ? 1
+          : byName(a.employee, b.employee),
+    );
     const children = [...(childrenOf.get(d.id) ?? [])]
       .filter((c) => !visited.has(c.id))
       .sort(byOrder)
       .map(build);
-    return {
-      department: d,
-      head,
-      members,
-      children,
-      total: members.length + children.reduce((n, c) => n + c.total, 0),
-    };
+    const people = new Set([...members.map((m) => m.id), ...secondary.map((s) => s.employee.id)]);
+    for (const c of children)
+      for (const id of peopleBelow.get(c.department.id) ?? []) people.add(id);
+    peopleBelow.set(d.id, people);
+    return { department: d, head, members, secondary, children, total: people.size };
   };
 
   const roots = [...(childrenOf.get(null) ?? [])].sort(byOrder).map(build);
@@ -78,6 +105,16 @@ export function buildReportingTree(employees: readonly EmployeeDto[]): PersonNod
       e.managerId && ids.has(e.managerId) && e.managerId !== e.id ? e.managerId : null;
     reportsOf.set(manager, [...(reportsOf.get(manager) ?? []), e]);
   }
+  const concurrentOf = new Map<string, SecondaryPlacement[]>();
+  for (const e of employees) {
+    for (const position of e.positions ?? []) {
+      const m = position.managerId;
+      // Already reporting to them in the primary position: one line is enough.
+      if (!m || !ids.has(m) || m === e.id || m === e.managerId) continue;
+      if ((concurrentOf.get(m) ?? []).some((c) => c.employee.id === e.id)) continue;
+      concurrentOf.set(m, [...(concurrentOf.get(m) ?? []), { employee: e, position }]);
+    }
+  }
   const visited = new Set<string>();
   const build = (e: EmployeeDto): PersonNode => {
     visited.add(e.id);
@@ -87,6 +124,9 @@ export function buildReportingTree(employees: readonly EmployeeDto[]): PersonNod
         .filter((r) => !visited.has(r.id))
         .sort(byName)
         .map(build),
+      concurrent: [...(concurrentOf.get(e.id) ?? [])].sort((a, b) =>
+        byName(a.employee, b.employee),
+      ),
     };
   };
   const roots = [...(reportsOf.get(null) ?? [])].sort(byName).map(build);

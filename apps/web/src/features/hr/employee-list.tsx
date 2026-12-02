@@ -44,14 +44,22 @@ export function EmployeeList({ orgSlug }: { orgSlug: string }) {
     const q = normalize(query.trim());
     return employees.filter((e) => {
       if (status && e.status !== status) return false;
-      if (
-        department === '-' ? e.departmentId !== null : department && e.departmentId !== department
+      if (department === '-') {
+        if (e.departmentId !== null) return false;
+      } else if (
+        department &&
+        e.departmentId !== department &&
+        !e.positions.some((p) => p.departmentId === department)
       )
         return false;
       if (!q) return true;
-      return [e.fullName, e.employeeCode, e.jobTitle, e.workEmail].some(
-        (v) => v && normalize(v).includes(q),
-      );
+      return [
+        e.fullName,
+        e.employeeCode,
+        e.jobTitle,
+        e.workEmail,
+        ...e.positions.map((p) => p.jobTitle),
+      ].some((v) => v && normalize(v).includes(q));
     });
   }, [employees, query, department, status]);
 
@@ -154,6 +162,14 @@ export function EmployeeList({ orgSlug }: { orgSlug: string }) {
                   <TableCell>{e.jobTitle ?? ''}</TableCell>
                   <TableCell>
                     {e.departmentId ? (departmentById.get(e.departmentId)?.name ?? '') : ''}
+                    {e.positions.map((p) => {
+                      const name = departmentById.get(p.departmentId)?.name;
+                      return name ? (
+                        <span key={p.id} className="block text-xs text-ink-muted">
+                          {t('concurrentIn', { department: name })}
+                        </span>
+                      ) : null;
+                    })}
                   </TableCell>
                   <TableCell>
                     {e.managerId ? (employeeById.get(e.managerId)?.fullName ?? '') : ''}

@@ -101,7 +101,13 @@ export class DepartmentsService {
         where: { organizationId, parentId: id },
       }),
       this.prisma.db.employee.count({
-        where: { organizationId, departmentId: id },
+        where: {
+          organizationId,
+          OR: [
+            { departmentId: id },
+            { positions: { some: { departmentId: id } } },
+          ],
+        },
       }),
     ]);
     if (children > 0 || people > 0) {

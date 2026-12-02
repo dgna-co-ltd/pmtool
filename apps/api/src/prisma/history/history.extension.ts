@@ -180,6 +180,7 @@ async function describe(
         label: str(row.fullName),
         subject: null,
       };
+    case 'EmployeePosition':
     case 'EmployeePersonal':
       return {
         organizationId: orgId,

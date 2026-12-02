@@ -1668,7 +1668,8 @@
       "ProductResearch": "Nghiên cứu & Thiết kế",
       "Department": "Phòng ban",
       "Employee": "Hồ sơ nhân sự",
-      "EmployeePersonal": "Thông tin cá nhân"
+      "EmployeePersonal": "Thông tin cá nhân",
+      "EmployeePosition": "Vị trí kiêm nhiệm"
     },
     "fields": {
       "background": "Bối cảnh",
@@ -1907,7 +1908,8 @@
       "collapse": "Thu gọn",
       "empty": "Chưa có phòng ban hay nhân sự nào.",
       "emptyAdminHint": "Tạo phòng ban ở tab Phòng ban, và thêm nhân sự (hoặc thêm nhanh từ thành viên tổ chức) ở tab Nhân sự.",
-      "directReports": "{count, plural, =0 {} other {# cấp dưới}}"
+      "directReports": "{count, plural, =0 {} other {# cấp dưới}}",
+      "concurrent": "Kiêm nhiệm"
     },
     "employees": {
       "add": "Thêm nhân sự",
@@ -1927,7 +1929,8 @@
         "manager": "Quản lý trực tiếp",
         "status": "Trạng thái"
       },
-      "hasAccount": "Có tài khoản PMTool"
+      "hasAccount": "Có tài khoản PMTool",
+      "concurrentIn": "+ {department} (kiêm nhiệm)"
     },
     "employeeForm": {
       "createTitle": "Thêm nhân sự",
@@ -1947,7 +1950,16 @@
       "endDate": "Ngày nghỉ việc",
       "contractType": "Loại hợp đồng",
       "status": "Trạng thái",
-      "saved": "Đã lưu hồ sơ"
+      "saved": "Đã lưu hồ sơ",
+      "positions": "Vị trí kiêm nhiệm",
+      "positionsHint": "Phòng ban khác mà người này cũng đảm nhận, với chức danh và người quản lý tại đó (nếu có). Vị trí chính là các ô Phòng ban, Chức danh, Quản lý trực tiếp ở trên.",
+      "addPosition": "+ Thêm vị trí kiêm nhiệm",
+      "pickDepartment": "— Chọn phòng ban —",
+      "noPositionManager": "— Quản lý tại đó (không bắt buộc) —",
+      "positionDepartment": "Phòng ban kiêm nhiệm {n}",
+      "positionTitle": "Chức danh kiêm nhiệm {n}",
+      "positionManager": "Quản lý tại vị trí kiêm nhiệm {n}",
+      "removePosition": "Bỏ vị trí kiêm nhiệm {n}"
     },
     "contract": {
       "PROBATION": "Thử việc",
@@ -1979,7 +1991,11 @@
       "headOf": "Trưởng phòng của",
       "notSet": "—",
       "linkedAccount": "Tài khoản PMTool",
-      "notFound": "Không tìm thấy hồ sơ nhân sự."
+      "notFound": "Không tìm thấy hồ sơ nhân sự.",
+      "positions": "Kiêm nhiệm",
+      "alsoAs": "Kiêm nhiệm:",
+      "positionManager": "quản lý: <link>{name}</link>",
+      "concurrentReports": "Cấp dưới ở vị trí kiêm nhiệm"
     },
     "personal": {
       "title": "Thông tin cá nhân",

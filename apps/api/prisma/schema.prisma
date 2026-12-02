@@ -99,6 +99,7 @@ model Organization {
   productResearch   ProductResearch[]
   departments       Department[]
   employees         Employee[]
+  employeePositions EmployeePosition[]
   employeePersonal  EmployeePersonal[]
   tasks             Task[]
   taskAssignees     TaskAssignee[]
@@ -374,11 +375,12 @@ model Department {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  parent       Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children     Department[] @relation("DepartmentTree")
-  head         Employee?    @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
-  employees    Employee[]   @relation("EmployeeDepartment")
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  parent       Department?        @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Department[]       @relation("DepartmentTree")
+  head         Employee?          @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  employees    Employee[]         @relation("EmployeeDepartment")
+  positions    EmployeePosition[] @relation("PositionDepartment")
 
   @@unique([organizationId, code])
   @@index([organizationId])
@@ -408,13 +410,16 @@ model Employee {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
-  department   Department?       @relation("EmployeeDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
-  manager      Employee?         @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports      Employee[]        @relation("EmployeeManager")
-  headOf       Department[]      @relation("DepartmentHead")
-  personal     EmployeePersonal?
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user            User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  department      Department?        @relation("EmployeeDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  manager         Employee?          @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports         Employee[]         @relation("EmployeeManager")
+  headOf          Department[]       @relation("DepartmentHead")
+  personal        EmployeePersonal?
+  positions       EmployeePosition[] @relation("EmployeePositions")
+  /// Secondary positions where this person is the manager.
+  positionReports EmployeePosition[] @relation("PositionManager")
 
   @@unique([organizationId, userId])
   @@unique([organizationId, employeeCode])
@@ -422,6 +427,32 @@ model Employee {
   @@index([departmentId])
   @@index([managerId])
   @@map("employees")
+}
+
+/// A secondary (concurrent) position: the person also works in another department, with its own job title
+/// and, optionally, a manager there. The primary position stays on Employee (departmentId/jobTitle/managerId).
+/// Replaced as a whole when the record is saved (EmployeesService).
+model EmployeePosition {
+  id             String   @id @default(cuid())
+  organizationId String
+  employeeId     String
+  departmentId   String
+  jobTitle       String?
+  managerId      String?
+  orderIndex     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employee     Employee     @relation("EmployeePositions", fields: [employeeId], references: [id], onDelete: Cascade)
+  department   Department   @relation("PositionDepartment", fields: [departmentId], references: [id], onDelete: Cascade)
+  manager      Employee?    @relation("PositionManager", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, departmentId])
+  @@index([organizationId])
+  @@index([departmentId])
+  @@index([managerId])
+  @@map("employee_positions")
 }
 
 /// Personal and identity data of one Employee — readable/editable only by OWNER/ADMIN and the person

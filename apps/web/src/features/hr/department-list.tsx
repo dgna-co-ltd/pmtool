@@ -31,10 +31,13 @@ export function DepartmentList({ orgSlug }: { orgSlug: string }) {
 
   const rows = useMemo(() => departmentOptions(departments), [departments]);
   const peopleIn = useMemo(() => {
+    // Someone holding a secondary position here counts here too (once per department).
     const counts = new Map<string, number>();
-    for (const e of employees)
-      if (e.departmentId && e.status !== 'TERMINATED')
-        counts.set(e.departmentId, (counts.get(e.departmentId) ?? 0) + 1);
+    for (const e of employees) {
+      if (e.status === 'TERMINATED') continue;
+      const ids = new Set([e.departmentId, ...e.positions.map((p) => p.departmentId)]);
+      for (const id of ids) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
     return counts;
   }, [employees]);
 

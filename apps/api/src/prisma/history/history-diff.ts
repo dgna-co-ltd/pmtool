@@ -101,6 +101,7 @@ export const AUDITED: Record<string, AuditModel> = {
   },
   Department: { type: 'Department', ignore: ['orderIndex'] },
   Employee: { type: 'Employee' },
+  EmployeePosition: { type: 'EmployeePosition', ignore: ['orderIndex'] },
   // Personal and identity data: the trail keeps only who changed which field and when — never a value.
   EmployeePersonal: {
     type: 'EmployeePersonal',

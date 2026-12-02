@@ -27,6 +27,7 @@ export const HISTORY_ENTITY_TYPES = [
   'Department',
   'Employee',
   'EmployeePersonal',
+  'EmployeePosition',
 ] as const;
 export type HistoryEntityType = (typeof HISTORY_ENTITY_TYPES)[number];
 

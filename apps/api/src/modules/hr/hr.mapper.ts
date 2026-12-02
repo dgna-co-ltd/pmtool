@@ -1,4 +1,9 @@
-import { Department, Employee, EmployeePersonal } from '@prisma/client';
+import {
+  Department,
+  Employee,
+  EmployeePersonal,
+  EmployeePosition,
+} from '@prisma/client';
 import {
   DepartmentDto,
   EmployeeDto,
@@ -22,7 +27,16 @@ export function toDepartmentDto(d: Department): DepartmentDto {
   };
 }
 
-export function toEmployeeDto(e: Employee): EmployeeDto {
+/** Loads an employee's secondary positions in the order they were entered. */
+export const EMPLOYEE_INCLUDE = {
+  positions: { orderBy: { orderIndex: 'asc' } },
+} as const;
+
+export type EmployeeWithPositions = Employee & {
+  positions?: EmployeePosition[];
+};
+
+export function toEmployeeDto(e: EmployeeWithPositions): EmployeeDto {
   return {
     id: e.id,
     organizationId: e.organizationId,
@@ -38,6 +52,12 @@ export function toEmployeeDto(e: Employee): EmployeeDto {
     endDate: fromDbDate(e.endDate),
     contractType: e.contractType,
     status: e.status,
+    positions: (e.positions ?? []).map((p) => ({
+      id: p.id,
+      departmentId: p.departmentId,
+      jobTitle: p.jobTitle,
+      managerId: p.managerId,
+    })),
     createdAt: e.createdAt.toISOString(),
     updatedAt: e.updatedAt.toISOString(),
   };
