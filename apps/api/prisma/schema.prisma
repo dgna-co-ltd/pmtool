@@ -74,6 +74,8 @@ model User {
   joinRequestsDecided     OrgJoinRequest[]    @relation("JoinRequestDecider")
   loginEvents             LoginEvent[]
   employeeProfiles        Employee[]
+  organizedMeetings       Meeting[]           @relation("MeetingOrganizer")
+  meetingAttendance       MeetingAttendee[]
 
   historyActed EntityHistory[] @relation("HistoryActor")
 
@@ -122,6 +124,8 @@ model Organization {
   projectDocuments  ProjectDocument[]
   artifacts         Artifact[]
   feedback          AppFeedback[]
+  meetings          Meeting[]
+  meetingAttendees  MeetingAttendee[]
 
   @@map("organizations")
 }
@@ -265,6 +269,7 @@ model Project {
   artifacts      Artifact[]
   deliverables   Deliverable[]
   sprints        Sprint[]
+  meetings       Meeting[]
 
   @@unique([organizationId, key])
   @@index([organizationId])
@@ -512,6 +517,7 @@ model Task {
   updatedAt              DateTime     @updatedAt
   completedAt            DateTime? // when it last became DONE; cleared if it is reopened
   sprintAddedAt          DateTime? // when it joined its current sprint; work added after the sprint started is scope added
+  meetingId              String? // set when the task was created as an action item of a meeting
 
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   project      Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -519,6 +525,7 @@ model Task {
   subtasks     Task[]              @relation("TaskHierarchy")
   boardColumn  BoardColumn?        @relation(fields: [boardColumnId], references: [id])
   sprint       Sprint?             @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  meeting      Meeting?            @relation(fields: [meetingId], references: [id], onDelete: SetNull)
   assignees    TaskAssignee[]
   comments     Comment[]
   deliverables Deliverable[]
@@ -534,6 +541,7 @@ model Task {
   @@index([parentTaskId])
   @@index([sprintId])
   @@index([boardColumnId])
+  @@index([meetingId])
   @@map("tasks")
 }
 
@@ -1260,4 +1268,66 @@ model AppFeedback {
   @@index([status, createdAt])
   @@index([userId])
   @@map("app_feedback")
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
+enum MeetingResponse {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// A meeting of the organization, optionally about one project. A weekly series is plain rows sharing a seriesId
+/// (no recurrence rule): each occurrence keeps its own agenda, minutes and attendees.
+model Meeting {
+  id             String        @id @default(cuid())
+  organizationId String
+  projectId      String? // null = an organization-wide meeting
+  seriesId       String? // shared by the occurrences of a weekly series
+  title          String
+  startAt        DateTime
+  endAt          DateTime
+  location       String?
+  onlineUrl      String?
+  agenda         String?
+  minutes        String?
+  status         MeetingStatus @default(SCHEDULED)
+  organizerId    String
+  reminderSentAt DateTime? // dedup marker for the Telegram reminder; reset when startAt changes
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organizer    User              @relation("MeetingOrganizer", fields: [organizerId], references: [id])
+  attendees    MeetingAttendee[]
+  actionTasks  Task[]
+
+  @@index([organizationId, startAt])
+  @@index([projectId, startAt])
+  @@index([seriesId])
+  @@index([startAt, reminderSentAt])
+  @@map("meetings")
+}
+
+model MeetingAttendee {
+  id             String          @id @default(cuid())
+  organizationId String
+  meetingId      String
+  userId         String
+  response       MeetingResponse @default(PENDING)
+  createdAt      DateTime        @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  meeting      Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@index([userId])
+  @@map("meeting_attendees")
 }

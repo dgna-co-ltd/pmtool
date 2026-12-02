@@ -12,7 +12,7 @@ export interface NotifyInput {
   userIds: Iterable<string | null | undefined>;
   type: NotificationType;
   actorId?: string | null;
-  entityKind: 'task' | 'deliverable' | 'report';
+  entityKind: 'task' | 'deliverable' | 'report' | 'meeting';
   entityId: string;
   projectKey: string;
   entityTitle: string;
@@ -84,7 +84,7 @@ export class NotificationsService {
       id: n.id,
       type: n.type as NotificationType,
       actorName: n.actorName,
-      entityKind: n.entityKind as 'task' | 'deliverable',
+      entityKind: n.entityKind as NotificationDto['entityKind'],
       entityId: n.entityId,
       projectKey: n.projectKey,
       entityTitle: n.entityTitle,

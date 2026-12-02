@@ -8,6 +8,9 @@ export const NOTIFICATION_TYPES = [
   'DELIVERABLE_ACCEPTED',
   'DELIVERABLE_REJECTED',
   'DAILY_REPORT',
+  'MEETING_INVITED',
+  'MEETING_RESCHEDULED',
+  'MEETING_CANCELLED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -15,7 +18,7 @@ export const notificationSchema = z.object({
   id: z.string(),
   type: z.enum(NOTIFICATION_TYPES),
   actorName: z.string().nullable(),
-  entityKind: z.enum(['task', 'deliverable', 'report']),
+  entityKind: z.enum(['task', 'deliverable', 'report', 'meeting']),
   entityId: z.string(),
   projectKey: z.string(),
   entityTitle: z.string(),

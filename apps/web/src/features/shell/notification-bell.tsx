@@ -14,6 +14,7 @@ import { Link } from '../../i18n/navigation';
 import { formatRelativeTime } from '../../lib/relative-time';
 
 function hrefOf(orgSlug: string, n: NotificationDto): string {
+  if (n.entityKind === 'meeting') return `/${orgSlug}/meetings/${n.entityId}`;
   if (n.entityKind === 'report')
     return `/${orgSlug}/projects/${n.projectKey}/reports?date=${n.entityId}`;
   return n.entityKind === 'deliverable'

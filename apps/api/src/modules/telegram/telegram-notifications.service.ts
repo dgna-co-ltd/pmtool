@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Task } from '@prisma/client';
+import { Meeting, Task } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TelegramProviderService } from './telegram-provider.service';
 import { vnStartOfToday, vnStartOfTomorrow } from './due-date-window.util';
 import { vnDigestDateKey, vnHour } from './daily-digest.util';
+import { MEETING_REMINDER_LEAD_MS, vnMeetingTime } from './meeting-time.util';
 
 const MAX_DIGEST_TASKS_SHOWN = 15;
 
@@ -73,6 +74,82 @@ export class TelegramNotificationsService {
         ),
       ),
     );
+  }
+
+  /** Tells people (who linked Telegram) they were invited to a meeting, or that one moved or was cancelled. */
+  async notifyMeeting(
+    meeting: Pick<Meeting, 'title' | 'startAt'>,
+    userIds: string[],
+    kind: 'invited' | 'rescheduled' | 'cancelled',
+    extra?: string,
+  ): Promise<void> {
+    if (userIds.length === 0 || !this.telegramProvider.isConfigured()) return;
+    const users = await this.prisma.db.user.findMany({
+      where: { id: { in: userIds }, telegramChatId: { not: null } },
+      select: { telegramChatId: true },
+    });
+    const when = vnMeetingTime(meeting.startAt);
+    const text =
+      kind === 'invited'
+        ? `📅 Bạn được mời họp: ${meeting.title} — ${when}${extra ? ` (${extra})` : ''}`
+        : kind === 'rescheduled'
+          ? `🔁 Cuộc họp đổi giờ: ${meeting.title} — ${when}`
+          : `❌ Cuộc họp đã huỷ: ${meeting.title} — ${when}`;
+    await Promise.all(
+      users.map((u) =>
+        this.telegramProvider.sendMessage(u.telegramChatId!, text),
+      ),
+    );
+  }
+
+  /**
+   * Reminds attendees (everyone who hasn't declined) shortly before a meeting starts. Dedup is per
+   * meeting (Meeting.reminderSentAt, cleared when the start time moves); a missed tick only means a
+   * reminder is skipped, never sent twice — same single-instance tradeoff as the sweeps below.
+   */
+  @Cron('*/5 * * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
+  async sendMeetingReminders(now: Date = new Date()): Promise<void> {
+    if (!this.telegramProvider.isConfigured()) return;
+    const meetings = await this.prisma.db.meeting.findMany({
+      where: {
+        status: 'SCHEDULED',
+        reminderSentAt: null,
+        startAt: {
+          gt: now,
+          lte: new Date(now.getTime() + MEETING_REMINDER_LEAD_MS),
+        },
+      },
+      include: {
+        attendees: {
+          where: { response: { not: 'DECLINED' } },
+          include: { user: { select: { telegramChatId: true } } },
+        },
+      },
+    });
+    for (const m of meetings) {
+      const minutes = Math.max(
+        1,
+        Math.round((m.startAt.getTime() - now.getTime()) / 60_000),
+      );
+      const where = m.onlineUrl ?? m.location;
+      const text = `⏰ Sắp họp sau ${minutes} phút: ${m.title} — ${vnMeetingTime(m.startAt)}${where ? `\n📍 ${where}` : ''}`;
+      await Promise.all(
+        m.attendees
+          .filter((a) => a.user.telegramChatId)
+          .map((a) =>
+            this.telegramProvider.sendMessage(a.user.telegramChatId!, text),
+          ),
+      );
+      await this.prisma.db.meeting.update({
+        where: { id: m.id },
+        data: { reminderSentAt: now },
+      });
+    }
+    if (meetings.length > 0) {
+      this.logger.log(
+        `Sent meeting reminders for ${meetings.length} meeting(s)`,
+      );
+    }
   }
 
   /**

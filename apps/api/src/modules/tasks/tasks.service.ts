@@ -215,6 +215,15 @@ export class TasksService {
       : null;
     const placement = placeChild(parentType, input.nodeType);
     await this.assertSprintUsable(organizationId, projectId, input.sprintId);
+    if (input.meetingId) {
+      const meeting = await this.prisma.db.meeting.findUnique({
+        where: { id: input.meetingId },
+        select: { projectId: true },
+      });
+      if (!meeting || meeting.projectId !== projectId) {
+        throw new BadRequestException('Cuộc họp không thuộc dự án này');
+      }
+    }
 
     const initialAssignees = toAssigneeRows(
       input.assigneeId,
@@ -271,6 +280,7 @@ export class TasksService {
           storyPoints: input.storyPoints,
           sprintId: input.sprintId,
           sprintAddedAt: input.sprintId ? new Date() : undefined,
+          meetingId: input.meetingId,
           orderIndex: Date.now(),
           boardColumnId: firstColumn?.id,
           createdById,

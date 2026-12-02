@@ -173,6 +173,7 @@ export class PrivacyService {
       productResearch,
       departments,
       employees,
+      meetings,
       activity,
     ] = await Promise.all([
       db.organization.findUniqueOrThrow({ where: { id: organizationId } }),
@@ -207,6 +208,15 @@ export class PrivacyService {
       db.productResearch.findMany({ where }),
       db.department.findMany({ where }),
       db.employee.findMany({ where, include: { personal: true } }),
+      db.meeting.findMany({
+        where,
+        orderBy: { startAt: 'asc' },
+        include: {
+          attendees: {
+            include: { user: { select: { email: true, fullName: true } } },
+          },
+        },
+      }),
       db.activityLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -257,6 +267,14 @@ export class PrivacyService {
         personal: personal
           ? toEmployeePersonalDto(e.id, personal, this.crypto)
           : null,
+      })),
+      meetings: meetings.map(({ attendees, ...m }) => ({
+        ...m,
+        attendees: attendees.map((a) => ({
+          email: a.user.email,
+          fullName: a.user.fullName,
+          response: a.response,
+        })),
       })),
       activity,
     };
@@ -314,6 +332,7 @@ export class PrivacyService {
       await tx.projectMember.deleteMany({ where: { userId } });
       await tx.membership.deleteMany({ where: { userId } });
       await tx.taskAssignee.deleteMany({ where: { userId } });
+      await tx.meetingAttendee.deleteMany({ where: { userId } });
       await tx.userScore.deleteMany({ where: { userId } });
       await tx.userBadge.deleteMany({ where: { userId } });
       await tx.userQuestProgress.deleteMany({ where: { userId } });

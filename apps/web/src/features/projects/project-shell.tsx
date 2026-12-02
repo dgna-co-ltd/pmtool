@@ -59,6 +59,7 @@ export function ProjectShell({
       items: [
         { href: `${base}/gantt`, label: tTabs('gantt') },
         { href: `${base}/milestones`, label: tTabs('milestones') },
+        { href: `${base}/meetings`, label: tTabs('meetings') },
       ],
     },
     {

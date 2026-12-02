@@ -19,6 +19,8 @@ export const createTaskSchema = z.object({
   /** The one accountable person; everyone else helping goes in supporterIds. */
   assigneeId: z.string().optional(),
   supporterIds: z.array(z.string()).optional(),
+  /** Creates the task as an action item of this meeting (which must belong to the same project). */
+  meetingId: z.string().optional(),
 });
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 

@@ -239,7 +239,8 @@
     "audit": "Audit trail",
     "feedback": "Feedback",
     "products": "Products",
-    "people": "People"
+    "people": "People",
+    "meetings": "Meetings"
   },
   "projects": {
     "list": {
@@ -285,7 +286,8 @@
       "scope": "Scope",
       "wbs": "WBS",
       "viewerNotice": "You have view-only access to this project. Ask a PM or admin if you need to edit.",
-      "sprints": "Sprints"
+      "sprints": "Sprints",
+      "meetings": "Meetings"
     },
     "settings": {
       "title": "Project settings",
@@ -1371,7 +1373,10 @@
       "DELIVERABLE_SUBMITTED": "{actor} submitted a deliverable for sign-off: {title}",
       "DELIVERABLE_ACCEPTED": "{actor} accepted the deliverable: {title}",
       "DELIVERABLE_REJECTED": "{actor} rejected the deliverable: {title}",
-      "DAILY_REPORT": "Daily report: {title}"
+      "DAILY_REPORT": "Daily report: {title}",
+      "MEETING_INVITED": "{actor} invited you to: {title}",
+      "MEETING_RESCHEDULED": "{actor} rescheduled: {title}",
+      "MEETING_CANCELLED": "{actor} cancelled: {title}"
     }
   },
   "myTasks": {
@@ -2030,6 +2035,137 @@
       "head": "Head",
       "headNone": "— Not chosen —",
       "saved": "Department saved"
+    }
+  },
+  "meetings": {
+    "online": "Online",
+    "weekly": "Weekly",
+    "status": {
+      "SCHEDULED": "Scheduled",
+      "DONE": "Held",
+      "CANCELLED": "Cancelled",
+      "LIVE": "In progress"
+    },
+    "response": {
+      "PENDING": "No answer",
+      "ACCEPTED": "Going",
+      "DECLINED": "Not going",
+      "needsAnswer": "Needs your answer"
+    },
+    "list": {
+      "title": "Meetings",
+      "subtitle": "Meetings of the organization and the projects you can see.",
+      "subtitleProject": "Meetings of this project.",
+      "create": "+ Schedule meeting",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "mineOnly": "Only my meetings",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "emptyUpcoming": "No upcoming meetings.",
+      "emptyPast": "No past meetings.",
+      "attendeeCount": "{count} attendees"
+    },
+    "form": {
+      "createTitle": "Schedule a meeting",
+      "editTitle": "Edit meeting",
+      "title": "Title",
+      "titlePlaceholder": "e.g. Weekly sync",
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "duration": "Duration",
+      "minutes": "{n} min",
+      "hours": "{n, number} h",
+      "project": "Project",
+      "noProject": "Whole organization (no project)",
+      "repeat": "Repeat",
+      "repeatNone": "Does not repeat",
+      "repeatWeekly": "Weekly, {count} times",
+      "location": "Location",
+      "locationPlaceholder": "e.g. Room 3",
+      "onlineUrl": "Online meeting link",
+      "attendees": "Attendees",
+      "searchPeople": "Search people…",
+      "noPeople": "Nobody found.",
+      "organizerIncluded": "You (the organizer) are always included.",
+      "conflictTitle": "Overlaps another meeting:",
+      "conflictItem": "{name} — {title}",
+      "agenda": "Agenda",
+      "agendaPlaceholder": "Topics to discuss…",
+      "cancel": "Cancel",
+      "submit": "Schedule",
+      "save": "Save",
+      "errorTitle": "Enter a title.",
+      "errorTime": "The end must be after the start.",
+      "errorSave": "Could not save the meeting. Try again."
+    },
+    "detail": {
+      "back": "Meetings",
+      "notFound": "Meeting not found.",
+      "orgWide": "Whole organization",
+      "edit": "Edit",
+      "markDone": "✓ Mark as held",
+      "cancelMeeting": "Cancel meeting",
+      "reopen": "Reopen",
+      "delete": "Delete",
+      "when": "When",
+      "where": "Where",
+      "online": "Link",
+      "organizer": "Organizer",
+      "organizerShort": "organizer",
+      "join": "Join",
+      "downloadIcs": "Download calendar file (.ics)",
+      "googleCalendar": "Add to Google Calendar",
+      "agenda": "Agenda",
+      "agendaPlaceholder": "Topics to discuss…",
+      "agendaEmpty": "No agenda yet.",
+      "minutes": "Minutes",
+      "minutesPlaceholder": "Conclusions, decisions… (saves automatically)",
+      "minutesEmpty": "No minutes yet.",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Could not save. Try again.",
+      "actionItems": "Action items",
+      "addActionItem": "Add an action item… (Enter)",
+      "noActionItems": "No action items.",
+      "actionItemsNeedProject": "Only a project meeting can have action items (they are tasks in that project).",
+      "rsvpQuestion": "Will you attend?",
+      "rsvp": {
+        "ACCEPTED": "Going",
+        "DECLINED": "Not going"
+      },
+      "attendees": "Attendees",
+      "responseSummary": "{accepted} going · {declined} declined · {pending} no answer",
+      "deleteTitle": "Delete meeting?",
+      "deleteBody": "Delete “{title}”. This cannot be undone; invitees get a cancellation on Telegram.",
+      "deleteThis": "Only this meeting",
+      "deleteFollowing": "This and the {count} following meetings in the series",
+      "deleteKeepsTasks": "Action items already created stay in the project.",
+      "deleted": "Deleted {count, plural, =1 {the meeting} other {# meetings}}"
+    },
+    "calendar": {
+      "views": "View",
+      "view": {
+        "list": "List",
+        "week": "Week",
+        "month": "Month"
+      },
+      "prev": {
+        "week": "Previous week",
+        "month": "Previous month"
+      },
+      "next": {
+        "week": "Next week",
+        "month": "Next month"
+      },
+      "monthGrid": "Month calendar",
+      "dayWithCount": "{day}, {count, plural, =0 {no meetings} one {# meeting} other {# meetings}}",
+      "more": "+{count} more",
+      "noMeetingsDay": "No meetings.",
+      "scheduleThisDay": "+ Schedule on this day",
+      "scheduleOn": "Schedule a meeting on {day}",
+      "clickToSchedule": "Click an empty spot to schedule a meeting then"
     }
   }
 }

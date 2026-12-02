@@ -115,6 +115,23 @@ function ProductsIcon() {
   );
 }
 
+function MeetingsIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18M12 14v3l2 1" />
+    </svg>
+  );
+}
+
 function PeopleIcon() {
   return (
     <svg
@@ -258,6 +275,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
   const sidebarItems = [
     { href: `/${orgSlug}/dashboard`, label: 'Dashboard', icon: <DashboardIcon /> },
     { href: `/${orgSlug}/my-tasks`, label: tNav('myTasks'), icon: <MyTasksIcon /> },
+    { href: `/${orgSlug}/meetings`, label: tNav('meetings'), icon: <MeetingsIcon /> },
     { href: `/${orgSlug}/projects`, label: tNav('projects'), icon: <ProjectsIcon /> },
     { href: `/${orgSlug}/products`, label: tNav('products'), icon: <ProductsIcon /> },
     { href: `/${orgSlug}/people`, label: tNav('people'), icon: <PeopleIcon /> },

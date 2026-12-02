@@ -162,3 +162,78 @@ describe('TelegramNotificationsService.sendDailyDigests', () => {
     );
   });
 });
+
+describe('TelegramNotificationsService meetings', () => {
+  const now = new Date('2026-03-11T01:50:00.000Z'); // 08:50 in Vietnam
+  let db: {
+    meeting: {
+      findMany: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
+    };
+    user: { findMany: ReturnType<typeof vi.fn> };
+  };
+  let provider: {
+    isConfigured: ReturnType<typeof vi.fn>;
+    sendMessage: ReturnType<typeof vi.fn>;
+  };
+  let service: TelegramNotificationsService;
+
+  beforeEach(() => {
+    db = {
+      meeting: { findMany: vi.fn(), update: vi.fn() },
+      user: { findMany: vi.fn() },
+    };
+    provider = {
+      isConfigured: vi.fn().mockReturnValue(true),
+      sendMessage: vi.fn().mockResolvedValue(undefined),
+    };
+    service = new TelegramNotificationsService(
+      { db } as unknown as PrismaService,
+      provider as unknown as TelegramProviderService,
+    );
+  });
+
+  it('reminds linked attendees of a meeting starting within 15 minutes, once', async () => {
+    db.meeting.findMany.mockResolvedValue([
+      {
+        id: 'm1',
+        title: 'Giao ban',
+        startAt: new Date('2026-03-11T02:00:00.000Z'),
+        location: 'Phòng 2',
+        onlineUrl: null,
+        attendees: [
+          { user: { telegramChatId: 'chat-a' } },
+          { user: { telegramChatId: null } },
+        ],
+      },
+    ]);
+    await service.sendMeetingReminders(now);
+
+    const where = db.meeting.findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ status: 'SCHEDULED', reminderSentAt: null });
+    expect(where.startAt.lte).toEqual(new Date('2026-03-11T02:05:00.000Z'));
+    expect(provider.sendMessage).toHaveBeenCalledTimes(1);
+    expect(provider.sendMessage).toHaveBeenCalledWith(
+      'chat-a',
+      '⏰ Sắp họp sau 10 phút: Giao ban — 09:00 11/03\n📍 Phòng 2',
+    );
+    expect(db.meeting.update).toHaveBeenCalledWith({
+      where: { id: 'm1' },
+      data: { reminderSentAt: now },
+    });
+  });
+
+  it('sends an invitation in Vietnam time', async () => {
+    db.user.findMany.mockResolvedValue([{ telegramChatId: 'chat-b' }]);
+    await service.notifyMeeting(
+      { title: 'Review', startAt: new Date('2026-03-11T07:30:00.000Z') },
+      ['u_b'],
+      'invited',
+      'hàng tuần, 4 buổi',
+    );
+    expect(provider.sendMessage).toHaveBeenCalledWith(
+      'chat-b',
+      '📅 Bạn được mời họp: Review — 14:30 11/03 (hàng tuần, 4 buổi)',
+    );
+  });
+});

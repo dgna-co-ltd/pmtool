@@ -234,6 +234,7 @@ Vào **Cài đặt** (bấm avatar ở góc phải trên → Cài đặt) để 
 3. Sau khi liên kết, bạn sẽ nhận được:
    - Thông báo ngay khi được giao làm **người phụ trách** một công việc.
    - Nhắc nhở hằng ngày lúc 8:00 sáng (giờ Việt Nam) cho các công việc đến hạn trong ngày.
+   - Thông báo khi được **mời họp**, khi cuộc họp **đổi giờ** hoặc **bị huỷ**, và **nhắc trước khoảng 15 phút** khi cuộc họp sắp bắt đầu (người đã bấm *Không tham gia* thì không bị nhắc). Xem [mục 37](#37-lịch-họp).
    - **Nhắc cập nhật trạng thái công việc hàng ngày**: một tin nhắn tổng hợp mọi công việc bạn đang được giao mà chưa Hoàn thành, gửi vào giờ bạn tự chọn (mặc định 17:00, bật sẵn khi vừa liên kết). Bấm ô **Nhắc việc mỗi ngày** ngay dưới nút Ngắt kết nối để tắt/bật, và chọn lại giờ gửi ở ô **Gửi lúc**.
 
 Có thể **Ngắt kết nối** bất cứ lúc nào từ cùng trang Cài đặt.
@@ -469,3 +470,26 @@ Mục **Nhân sự** ở thanh bên gồm ba tab: **Sơ đồ tổ chức**, **N
 - **Xuất dữ liệu:** bản xuất tổ chức (Owner/Admin) gồm phòng ban và hồ sơ kèm thông tin cá nhân; bản xuất dữ liệu cá nhân của mỗi người gồm các hồ sơ nhân sự gắn với tài khoản của họ.
 - **Lưu ý pháp lý:** thông tin cá nhân (đặc biệt số tài khoản ngân hàng) thuộc phạm vi Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Tổ chức dùng tính năng này cần có căn cứ xử lý (hợp đồng lao động, sự đồng ý) và thông báo cho người lao động.
 - **Chưa có:** lương/phụ cấp, chấm công, nghỉ phép, tải tệp hợp đồng/ảnh giấy tờ, nhập hồ sơ hàng loạt từ CSV, kéo thả trên sơ đồ.
+
+## 37. Lịch họp
+
+Mục **Lịch họp** ở thanh bên liệt kê các cuộc họp theo từng ngày: tab **Sắp tới** (từ hôm nay) và **Đã qua**. Mặc định chỉ hiện cuộc họp **của tôi** (do mình tổ chức hoặc được mời); bỏ chọn **Chỉ cuộc họp của tôi** để xem mọi cuộc họp mình được phép thấy. Trong mỗi dự án còn có tab **Lịch trình › Cuộc họp**, chỉ hiện các cuộc họp của dự án đó.
+
+- **Danh sách / Tuần / Tháng:** chọn chế độ xem ở đầu trang; dùng **‹ Hôm nay ›** để chuyển tuần/tháng. Chế độ đang xem và ngày đang xem nằm trên đường dẫn: bấm vào một cuộc họp rồi quay lại vẫn đúng tuần/tháng đó, và gửi được link cho người khác. Lần sau mở Lịch họp, máy sẽ nhớ chế độ xem bạn dùng gần nhất.
+  - **Tuần** (thứ Hai → Chủ nhật): trên máy tính là lưới giờ (mặc định 7:00–20:00, tự mở rộng nếu có cuộc họp sớm/muộn hơn), các cuộc họp trùng giờ xếp cạnh nhau, vạch đỏ là giờ hiện tại. **Bấm vào chỗ trống** để lên lịch họp đúng ngày và nửa giờ đó. Trên điện thoại, tuần hiện thành 7 ngày xếp dọc, mỗi ngày có nút **+** để lên lịch.
+  - **Tháng:** mỗi ô ngày hiện tối đa 3 cuộc họp đầu tiên (“+n nữa” nếu nhiều hơn); trên điện thoại là các chấm màu. Bấm một ngày để xem danh sách cuộc họp của ngày đó ngay dưới lưới, kèm nút **+ Lên lịch ngày này**.
+  - Màu: xanh dương = đã lên lịch, xanh lá = đã họp, xám gạch ngang = đã huỷ, nhạt = bạn đã từ chối.
+
+- **Lên lịch:** bấm **+ Lên lịch họp**, nhập tiêu đề, ngày, giờ bắt đầu/kết thúc (hoặc bấm nhanh 15 phút … 2 giờ), địa điểm, link họp trực tuyến (Google Meet, Zoom, Teams…), nội dung cần bàn và chọn người tham dự. Người tổ chức luôn có trong danh sách. Giờ được nhập và hiển thị theo múi giờ của máy bạn.
+- **Gắn dự án hay toàn tổ chức:** chọn dự án để cuộc họp thuộc dự án đó (tạo từ tab Cuộc họp của dự án thì dự án được chọn sẵn); để trống là cuộc họp chung của tổ chức. Cuộc họp của **dự án riêng tư** chỉ người xem được dự án đó mới thấy, và chỉ mời được những người này.
+- **Họp định kỳ:** ở ô **Lặp lại**, chọn hàng tuần 4/8/12 buổi, 6 tháng hoặc 1 năm. Mỗi buổi là một cuộc họp riêng, có nội dung, biên bản và người tham dự của riêng nó. Sửa một buổi không ảnh hưởng các buổi khác.
+- **Cảnh báo trùng giờ:** khi chọn giờ và người tham dự, nếu ai đó đã có cuộc họp khác cùng lúc thì hiện cảnh báo. Đây chỉ là nhắc nhở, vẫn lưu được; và chỉ dựa trên các cuộc họp bạn được phép thấy.
+- **Trả lời lời mời:** người được mời bấm **Tham gia** hoặc **Không tham gia** trên trang cuộc họp. Danh sách có nhãn **Cần trả lời** cho cuộc họp bạn chưa trả lời. Người tổ chức thấy ai tham gia, ai từ chối, ai chưa trả lời.
+- **Nội dung và biên bản:** gõ thẳng vào ô **Nội dung họp** và **Biên bản họp**. Nội dung **tự lưu** khi bạn ngừng gõ hoặc bấm ra ngoài, kèm chữ "✓ Đã lưu".
+- **Việc cần làm sau họp:** với cuộc họp của một dự án, gõ vào ô **Thêm việc cần làm…** rồi Enter. Mỗi dòng thành một công việc trong dự án đó, gắn với cuộc họp và hiện ngay dưới biên bản (trạng thái, người phụ trách, hạn). Cuộc họp chung của tổ chức không tạo việc cần làm được.
+- **Kết thúc / huỷ:** **✓ Đã họp xong** đánh dấu cuộc họp đã diễn ra; **Huỷ họp** giữ lại cuộc họp với trạng thái *Đã huỷ* và báo cho người được mời; **Mở lại** đưa về trạng thái đã lên lịch.
+- **Xoá:** chỉ người tổ chức hoặc quản lý (Chủ sở hữu, Quản trị viên, PM) mới xoá được. Với họp định kỳ, chọn xoá **chỉ buổi này** hoặc **buổi này và các buổi sau**. Không hoàn tác được. Các việc cần làm đã tạo vẫn giữ nguyên trong dự án.
+- **Đưa vào lịch cá nhân:** **Tải file lịch (.ics)** để mở bằng Outlook, Lịch Apple hay Google Calendar; hoặc bấm **Thêm vào Google Calendar** để mở sẵn form tạo sự kiện. **Vào họp** mở link họp trực tuyến.
+- **Ai làm được gì:** mọi thành viên trừ Người xem (VIEWER) đều tạo được cuộc họp. Trong dự án, vai trò riêng của dự án được tính thay cho vai trò tổ chức. **Sửa** (giờ, người tham dự, nội dung, biên bản, trạng thái) dành cho người tổ chức, người được mời có quyền chỉnh sửa, và quản lý. Người xem chỉ xem và trả lời lời mời.
+- **Thông báo:** người được mời nhận thông báo trong chuông (bấm để mở cuộc họp) và qua Telegram nếu đã liên kết (xem [mục 16](#16-thông-báo-telegram)). Telegram nhắc trước khoảng 15 phút cho cuộc họp chưa huỷ.
+- **Chưa có:** kéo thả để đổi giờ trên lịch, đồng bộ hai chiều với Google Calendar/Outlook, đặt phòng họp, sửa đồng loạt cả chuỗi họp định kỳ.

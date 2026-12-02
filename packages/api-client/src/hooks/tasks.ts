@@ -180,12 +180,14 @@ export function useCreateTask(orgSlug: string | undefined, projectKey: string | 
   return useMutation({
     mutationFn: (input: CreateTaskInput) =>
       apiRequest<TaskDto>(`${base(orgSlug!, projectKey!)}/tasks`, { method: 'POST', body: input }),
-    onSuccess: (task) => {
+    onSuccess: (task, input) => {
       // Shown straight away; the refetch below then brings in anything the server derived (e.g. a parent's progress).
       queryClient.setQueryData<TaskDto[]>(taskKeys.list(orgSlug ?? '', projectKey ?? ''), (list) =>
         list && !list.some((t) => t.id === task.id) ? [...list, task] : list,
       );
       invalidateProjectTasks(queryClient, orgSlug ?? '', projectKey ?? '');
+      // An action item shows on its meeting's page.
+      if (input.meetingId) queryClient.invalidateQueries({ queryKey: ['organizations', orgSlug ?? '', 'meetings'] });
     },
   });
 }

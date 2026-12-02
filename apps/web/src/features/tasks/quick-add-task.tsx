@@ -15,6 +15,8 @@ export const QuickAddTask = forwardRef<
     orgSlug: string;
     projectKey: string;
     parentTaskId?: string;
+    /** Creates each task as an action item of this meeting. */
+    meetingId?: string;
     placeholder: string;
     autoFocus?: boolean;
     /** Called on Escape, or on blur while empty — used to close a subtask box. */
@@ -23,7 +25,7 @@ export const QuickAddTask = forwardRef<
     style?: React.CSSProperties;
   }
 >(function QuickAddTask(
-  { orgSlug, projectKey, parentTaskId, placeholder, autoFocus, onDone, className, style },
+  { orgSlug, projectKey, parentTaskId, meetingId, placeholder, autoFocus, onDone, className, style },
   ref,
 ) {
   const t = useTranslations('tasks.list');
@@ -39,7 +41,7 @@ export const QuickAddTask = forwardRef<
     setError(null);
     setPending((n) => n + 1);
     try {
-      await createTask.mutateAsync({ title: value.slice(0, 300), parentTaskId });
+      await createTask.mutateAsync({ title: value.slice(0, 300), parentTaskId, meetingId });
     } catch (err) {
       setTitle((current) => current || value);
       setError(err instanceof ApiError ? err.message : t('createError'));

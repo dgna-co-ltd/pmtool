@@ -239,7 +239,8 @@
     "audit": "Nhật ký kiểm toán",
     "feedback": "Góp ý",
     "products": "Sản phẩm/Dịch vụ",
-    "people": "Nhân sự"
+    "people": "Nhân sự",
+    "meetings": "Lịch họp"
   },
   "projects": {
     "list": {
@@ -285,7 +286,8 @@
       "scope": "Phạm vi",
       "wbs": "WBS",
       "viewerNotice": "Bạn chỉ có quyền xem trong dự án này. Liên hệ PM hoặc quản trị viên nếu cần chỉnh sửa.",
-      "sprints": "Sprint"
+      "sprints": "Sprint",
+      "meetings": "Cuộc họp"
     },
     "settings": {
       "title": "Cài đặt dự án",
@@ -1371,7 +1373,10 @@
       "DELIVERABLE_SUBMITTED": "{actor} nộp giao phẩm chờ nghiệm thu: {title}",
       "DELIVERABLE_ACCEPTED": "{actor} đã nghiệm thu giao phẩm: {title}",
       "DELIVERABLE_REJECTED": "{actor} từ chối giao phẩm: {title}",
-      "DAILY_REPORT": "Báo cáo ngày: {title}"
+      "DAILY_REPORT": "Báo cáo ngày: {title}",
+      "MEETING_INVITED": "{actor} mời bạn họp: {title}",
+      "MEETING_RESCHEDULED": "{actor} đổi giờ cuộc họp: {title}",
+      "MEETING_CANCELLED": "{actor} huỷ cuộc họp: {title}"
     }
   },
   "myTasks": {
@@ -2030,6 +2035,137 @@
       "head": "Trưởng phòng",
       "headNone": "— Chưa chọn —",
       "saved": "Đã lưu phòng ban"
+    }
+  },
+  "meetings": {
+    "online": "Trực tuyến",
+    "weekly": "Hàng tuần",
+    "status": {
+      "SCHEDULED": "Đã lên lịch",
+      "DONE": "Đã họp",
+      "CANCELLED": "Đã huỷ",
+      "LIVE": "Đang diễn ra"
+    },
+    "response": {
+      "PENDING": "Chưa trả lời",
+      "ACCEPTED": "Tham gia",
+      "DECLINED": "Không tham gia",
+      "needsAnswer": "Cần trả lời"
+    },
+    "list": {
+      "title": "Lịch họp",
+      "subtitle": "Cuộc họp của tổ chức và các dự án bạn xem được.",
+      "subtitleProject": "Các cuộc họp của dự án này.",
+      "create": "+ Lên lịch họp",
+      "upcoming": "Sắp tới",
+      "past": "Đã qua",
+      "mineOnly": "Chỉ cuộc họp của tôi",
+      "today": "Hôm nay",
+      "tomorrow": "Ngày mai",
+      "emptyUpcoming": "Chưa có cuộc họp nào sắp tới.",
+      "emptyPast": "Chưa có cuộc họp nào đã qua.",
+      "attendeeCount": "{count} người tham dự"
+    },
+    "form": {
+      "createTitle": "Lên lịch họp",
+      "editTitle": "Sửa cuộc họp",
+      "title": "Tiêu đề",
+      "titlePlaceholder": "VD: Giao ban tuần",
+      "date": "Ngày",
+      "start": "Bắt đầu",
+      "end": "Kết thúc",
+      "duration": "Thời lượng",
+      "minutes": "{n} phút",
+      "hours": "{n, number} giờ",
+      "project": "Dự án",
+      "noProject": "Toàn tổ chức (không gắn dự án)",
+      "repeat": "Lặp lại",
+      "repeatNone": "Không lặp",
+      "repeatWeekly": "Hàng tuần, {count} buổi",
+      "location": "Địa điểm",
+      "locationPlaceholder": "VD: Phòng họp tầng 3",
+      "onlineUrl": "Link họp trực tuyến",
+      "attendees": "Người tham dự",
+      "searchPeople": "Tìm người…",
+      "noPeople": "Không tìm thấy ai.",
+      "organizerIncluded": "Bạn (người tổ chức) luôn có trong danh sách.",
+      "conflictTitle": "Trùng giờ với cuộc họp khác:",
+      "conflictItem": "{name} — {title}",
+      "agenda": "Nội dung / chương trình họp",
+      "agendaPlaceholder": "Các vấn đề cần bàn…",
+      "cancel": "Huỷ",
+      "submit": "Lên lịch",
+      "save": "Lưu",
+      "errorTitle": "Nhập tiêu đề cuộc họp.",
+      "errorTime": "Giờ kết thúc phải sau giờ bắt đầu.",
+      "errorSave": "Không lưu được cuộc họp. Thử lại."
+    },
+    "detail": {
+      "back": "Lịch họp",
+      "notFound": "Không tìm thấy cuộc họp.",
+      "orgWide": "Toàn tổ chức",
+      "edit": "Sửa",
+      "markDone": "✓ Đã họp xong",
+      "cancelMeeting": "Huỷ họp",
+      "reopen": "Mở lại",
+      "delete": "Xoá",
+      "when": "Thời gian",
+      "where": "Địa điểm",
+      "online": "Link họp",
+      "organizer": "Người tổ chức",
+      "organizerShort": "tổ chức",
+      "join": "Vào họp",
+      "downloadIcs": "Tải file lịch (.ics)",
+      "googleCalendar": "Thêm vào Google Calendar",
+      "agenda": "Nội dung họp",
+      "agendaPlaceholder": "Các vấn đề cần bàn…",
+      "agendaEmpty": "Chưa có nội dung.",
+      "minutes": "Biên bản họp",
+      "minutesPlaceholder": "Ghi lại kết luận, quyết định… (tự lưu)",
+      "minutesEmpty": "Chưa có biên bản.",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu",
+      "saveError": "Không lưu được. Thử lại.",
+      "actionItems": "Việc cần làm sau họp",
+      "addActionItem": "Thêm việc cần làm… (Enter)",
+      "noActionItems": "Chưa có việc cần làm.",
+      "actionItemsNeedProject": "Chỉ cuộc họp của một dự án mới tạo được việc cần làm (công việc nằm trong dự án đó).",
+      "rsvpQuestion": "Bạn sẽ tham gia?",
+      "rsvp": {
+        "ACCEPTED": "Tham gia",
+        "DECLINED": "Không tham gia"
+      },
+      "attendees": "Người tham dự",
+      "responseSummary": "{accepted} tham gia · {declined} từ chối · {pending} chưa trả lời",
+      "deleteTitle": "Xoá cuộc họp?",
+      "deleteBody": "Xoá “{title}”. Không hoàn tác được; người được mời sẽ nhận thông báo huỷ qua Telegram.",
+      "deleteThis": "Chỉ cuộc họp này",
+      "deleteFollowing": "Cuộc họp này và {count} buổi sau trong chuỗi",
+      "deleteKeepsTasks": "Các việc cần làm đã tạo vẫn được giữ trong dự án.",
+      "deleted": "Đã xoá {count, plural, =1 {cuộc họp} other {# cuộc họp}}"
+    },
+    "calendar": {
+      "views": "Chế độ xem",
+      "view": {
+        "list": "Danh sách",
+        "week": "Tuần",
+        "month": "Tháng"
+      },
+      "prev": {
+        "week": "Tuần trước",
+        "month": "Tháng trước"
+      },
+      "next": {
+        "week": "Tuần sau",
+        "month": "Tháng sau"
+      },
+      "monthGrid": "Lịch tháng",
+      "dayWithCount": "{day}, {count, plural, =0 {không có cuộc họp} other {# cuộc họp}}",
+      "more": "+{count} nữa",
+      "noMeetingsDay": "Không có cuộc họp.",
+      "scheduleThisDay": "+ Lên lịch ngày này",
+      "scheduleOn": "Lên lịch họp {day}",
+      "clickToSchedule": "Bấm vào chỗ trống để lên lịch họp giờ đó"
     }
   }
 }
