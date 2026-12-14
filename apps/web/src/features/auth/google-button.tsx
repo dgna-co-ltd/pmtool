@@ -22,7 +22,7 @@ function GoogleLogo() {
 }
 
 /** "Continue with Google" — shown only when the server has Google sign-in configured. */
-export function GoogleButton({ label }: { label: 'signIn' | 'signUp' }) {
+export function GoogleButton({ label, remember = true }: { label: 'signIn' | 'signUp'; remember?: boolean }) {
   const t = useTranslations('auth.google');
   const locale = useLocale();
   const { data } = useGoogleSignInEnabled();
@@ -33,6 +33,7 @@ export function GoogleButton({ label }: { label: 'signIn' | 'signUp' }) {
   );
   const params = new URLSearchParams({ locale });
   if (redirect) params.set('redirect', redirect);
+  if (!remember) params.set('remember', '0');
 
   return (
     <div className="flex flex-col gap-4">

@@ -195,6 +195,33 @@ describe('Auth flow', () => {
     await request(app.getHttpServer()).get(`${API_PREFIX}/auth/me`).expect(401);
   });
 
+  it('"remember me" decides whether the refresh cookie outlives the browser, and refreshing keeps that choice', async () => {
+    const { email } = await registerUser('Remember Me');
+    const login = (remember?: boolean) =>
+      request(app.getHttpServer())
+        .post(`${API_PREFIX}/auth/login`)
+        .send({ email, password: 'Password123', remember })
+        .expect(200);
+    const refreshCookie = (res: request.Response) =>
+      ([] as string[])
+        .concat(res.headers['set-cookie'] ?? [])
+        .find((c) => c.startsWith('refresh_token='))!;
+
+    // Ticked (or not sent): a dated cookie about 30 days out.
+    const remembered = refreshCookie(await login());
+    expect(remembered).toMatch(/Expires=/);
+    const expires = new Date(/Expires=([^;]+)/.exec(remembered)![1]!);
+    expect(expires.getTime() - Date.now()).toBeGreaterThan(29 * 86_400_000);
+
+    // Unticked: a session cookie with no date, and its rotation stays one.
+    const session = refreshCookie(await login(false));
+    expect(session).not.toMatch(/Expires=|Max-Age=/);
+    const rotated = await request(app.getHttpServer())
+      .post(`${API_PREFIX}/auth/refresh`)
+      .set('Cookie', session.split(';')[0]!)
+      .expect(200);
+    expect(refreshCookie(rotated)).not.toMatch(/Expires=|Max-Age=/);
+  });
 });
 
 describe('Tenant isolation', () => {
@@ -2436,12 +2463,12 @@ describe('Sign in with Google', () => {
   /** Runs start → callback with one browser (cookie jar) and returns the callback response. */
   async function signInWith(
     code: string,
-    opts: { redirect?: string; stateOverride?: string } = {},
+    opts: { redirect?: string; stateOverride?: string; remember?: '0' } = {},
   ) {
     const agent = request.agent(app.getHttpServer());
     const started = await agent
       .get(`${api}/start`)
-      .query({ redirect: opts.redirect, locale: 'vi' })
+      .query({ redirect: opts.redirect, locale: 'vi', remember: opts.remember })
       .expect(302);
     const state = new URL(started.headers.location!).searchParams.get('state')!;
     const cb = await agent
@@ -2449,6 +2476,25 @@ describe('Sign in with Google', () => {
       .query({ code, state: opts.stateOverride ?? state });
     return { agent, started, cb };
   }
+
+  it('signs in without "remember me" when the sign-in page asked for that', async () => {
+    const email = `gsession_${Date.now()}@example.com`;
+    const refreshCookie = (res: request.Response) =>
+      ([] as string[])
+        .concat(res.headers['set-cookie'] ?? [])
+        .find((c) => c.startsWith('refresh_token='))!;
+
+    const plain = await signInWith(`${email}|Gờ|verified`);
+    expect(refreshCookie(plain.cb)).toMatch(/Expires=/);
+
+    const session = await signInWith(`${email}|Gờ|verified`, { remember: '0' });
+    expect(refreshCookie(session.cb)).not.toMatch(/Expires=|Max-Age=/);
+    const stored = await app.get(PrismaService).db.refreshToken.findFirst({
+      where: { user: { email } },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(stored?.persistent).toBe(false);
+  });
 
   it('reports whether Google sign-in is available', async () => {
     const res = await request(app.getHttpServer())

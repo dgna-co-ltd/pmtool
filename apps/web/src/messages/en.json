@@ -139,6 +139,8 @@
       "noAccount": "Don't have an account?",
       "registerLink": "Sign up",
       "forgotLink": "Forgot password?",
+      "remember": "Keep me signed in",
+      "rememberHint": "Untick on a shared computer: closing the browser signs you out.",
       "googleFailed": "Google sign-in did not work. Please try again or use your email."
     },
     "register": {

@@ -30,3 +30,39 @@ test('rejects login with the wrong password', async ({ page }) => {
   await expect(page.getByRole('alert')).toBeVisible({ timeout: 10_000 });
   await expect(page).toHaveURL(/\/login/);
 });
+
+test('"Ghi nhớ đăng nhập": ticked keeps the sign-in after the browser closes, unticked does not', async ({
+  page,
+  context,
+}) => {
+  const user = makeUser('remember');
+  await registerUser(page, user);
+  const refreshCookie = async () => (await context.cookies()).find((c) => c.name === 'refresh_token');
+  const signIn = async (remember: boolean) => {
+    await context.clearCookies();
+    await page.goto('/vi/login');
+    const box = page.getByLabel('Ghi nhớ đăng nhập');
+    await expect(box).toBeChecked();
+    if (!remember) {
+      await box.uncheck();
+      await expect(page.getByText(/Bỏ chọn khi dùng máy tính chung/)).toBeVisible();
+    }
+    await page.getByLabel('Email').fill(user.email);
+    await page.getByLabel('Mật khẩu').fill(user.password);
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.waitForURL(/onboarding\/create-organization/, { timeout: 15_000 });
+  };
+
+  // Ticked (the default): the cookie is dated about 30 days out.
+  await signIn(true);
+  const kept = await refreshCookie();
+  expect(kept!.expires * 1000 - Date.now()).toBeGreaterThan(29 * 86_400_000);
+
+  // Unticked: a session cookie (expires -1) that the browser drops when it closes,
+  // yet the sign-in still survives a reload while the browser stays open.
+  await signIn(false);
+  expect((await refreshCookie())!.expires).toBe(-1);
+  await page.reload();
+  await expect(page.getByText('Bắt đầu với PMTool')).toBeVisible();
+  expect((await refreshCookie())!.expires).toBe(-1);
+});

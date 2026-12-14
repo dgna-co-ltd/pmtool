@@ -240,7 +240,8 @@ export class AuthController {
         this.configService.get('NODE_ENV', { infer: true }) === 'production',
       sameSite: 'lax',
       path: REFRESH_COOKIE_PATH,
-      expires: refreshToken.expiresAt,
+      // Without "remember me" it is a session cookie: the browser drops it when it closes.
+      ...(refreshToken.persistent ? { expires: refreshToken.expiresAt } : {}),
     });
   }
 }

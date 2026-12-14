@@ -18,7 +18,12 @@ import { toUserDto } from './user.mapper';
 export interface IssuedRefreshToken {
   rawToken: string;
   expiresAt: Date;
+  /** "Remember me": false means a browser-session cookie (no expiry date). */
+  persistent: boolean;
 }
+
+/** How long a session without "remember me" survives without being used. */
+export const SESSION_IDLE_HOURS = 24;
 
 @Injectable()
 export class AuthService {
@@ -74,7 +79,12 @@ export class AuthService {
     await this.gamificationService.recordLogin(user.id);
     await this.presenceService.recordLogin(user.id, 'PASSWORD', ip, userAgent);
 
-    return this.issueSession(user.id, user.email, userAgent);
+    return this.issueSession(
+      user.id,
+      user.email,
+      userAgent,
+      input.remember ?? true,
+    );
   }
 
   async refresh(
@@ -113,7 +123,13 @@ export class AuthService {
       throw new UnauthorizedException('Người dùng không tồn tại');
     }
 
-    const session = await this.issueSession(user.id, user.email, userAgent);
+    // The new token keeps the choice made at sign-in.
+    const session = await this.issueSession(
+      user.id,
+      user.email,
+      userAgent,
+      existing.persistent,
+    );
 
     await this.prisma.db.refreshToken.update({
       where: { id: existing.id },
@@ -145,6 +161,7 @@ export class AuthService {
     userId: string,
     email: string,
     userAgent?: string,
+    persistent = true,
   ): Promise<{
     tokens: AuthTokens;
     refreshToken: IssuedRefreshToken;
@@ -162,7 +179,11 @@ export class AuthService {
       infer: true,
     });
     const expiresAt = new Date(
-      Date.now() + refreshTtlDays * 24 * 60 * 60 * 1000,
+      Date.now() +
+        (persistent ? refreshTtlDays * 24 : SESSION_IDLE_HOURS) *
+          60 *
+          60 *
+          1000,
     );
 
     const stored = await this.prisma.db.refreshToken.create({
@@ -171,6 +192,7 @@ export class AuthService {
         tokenHash: hashRefreshToken(rawRefreshToken),
         expiresAt,
         userAgent,
+        persistent,
       },
     });
 
@@ -184,7 +206,7 @@ export class AuthService {
         accessTokenExpiresAt: new Date(decoded.exp * 1000).toISOString(),
         user: toUserDto(user),
       },
-      refreshToken: { rawToken: rawRefreshToken, expiresAt },
+      refreshToken: { rawToken: rawRefreshToken, expiresAt, persistent },
       refreshTokenId: stored.id,
     };
   }

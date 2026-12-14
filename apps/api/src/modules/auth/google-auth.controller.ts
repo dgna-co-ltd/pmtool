@@ -64,6 +64,7 @@ export class GoogleAuthController {
   start(
     @Query('redirect') redirect: string | undefined,
     @Query('locale') locale: string | undefined,
+    @Query('remember') remember: string | undefined,
     @Res() res: Response,
   ): void {
     if (!this.google.enabled)
@@ -76,6 +77,8 @@ export class GoogleAuthController {
         state,
         redirect: safePath(redirect),
         locale: locale === 'en' ? 'en' : 'vi',
+        // "Remember me" is on unless the sign-in page said `remember=0`.
+        remember: remember !== '0',
       }),
       {
         httpOnly: true,
@@ -101,7 +104,12 @@ export class GoogleAuthController {
   ): Promise<void> {
     if (!this.google.enabled)
       throw new NotFoundException('Đăng nhập bằng Google chưa được bật');
-    let saved: { state?: string; redirect?: string; locale?: string } = {};
+    let saved: {
+      state?: string;
+      redirect?: string;
+      locale?: string;
+      remember?: boolean;
+    } = {};
     try {
       saved = JSON.parse(req.cookies?.[STATE_COOKIE] ?? '{}');
     } catch {
@@ -123,13 +131,14 @@ export class GoogleAuthController {
         profile,
         req.headers['user-agent'],
         req.ip,
+        saved.remember !== false,
       );
       res.cookie(REFRESH_COOKIE_NAME, refreshToken.rawToken, {
         httpOnly: true,
         secure: this.secureCookies,
         sameSite: 'lax',
         path: REFRESH_COOKIE_PATH,
-        expires: refreshToken.expiresAt,
+        ...(refreshToken.persistent ? { expires: refreshToken.expiresAt } : {}),
       });
       const target = saved.redirect
         ? `?redirect=${encodeURIComponent(saved.redirect)}`

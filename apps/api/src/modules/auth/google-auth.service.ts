@@ -19,7 +19,12 @@ export class GoogleAuthService {
     private readonly presence: PresenceService,
   ) {}
 
-  async signIn(profile: GoogleProfile, userAgent?: string, ip?: string) {
+  async signIn(
+    profile: GoogleProfile,
+    userAgent?: string,
+    ip?: string,
+    persistent = true,
+  ) {
     if (!profile.emailVerified) throw new Error('Google email is not verified');
     if (profile.email.endsWith('@deleted.invalid'))
       throw new Error('Reserved address');
@@ -61,6 +66,6 @@ export class GoogleAuthService {
     }
     await this.gamification.recordLogin(userId);
     await this.presence.recordLogin(userId, 'GOOGLE', ip, userAgent);
-    return this.auth.issueSession(userId, email, userAgent);
+    return this.auth.issueSession(userId, email, userAgent, persistent);
   }
 }

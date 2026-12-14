@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
@@ -14,13 +15,16 @@ export function LoginForm() {
   const t = useTranslations('auth.login');
   const router = useRouter();
   const login = useLogin();
+  // "Remember me", ticked by default; it also applies to signing in with Google.
+  const [remember, setRemember] = useState(true);
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
-  const onSubmit = handleSubmit((data) => {
+  const onSubmit = handleSubmit((form) => {
+    const data = { ...form, remember };
     login.mutate(data, {
       onSuccess: async () => {
         // Coming from a specific page (e.g. an invite link) — go back there
@@ -58,7 +62,7 @@ export function LoginForm() {
           {t('googleFailed')}
         </p>
       )}
-      <GoogleButton label="signIn" />
+      <GoogleButton label="signIn" remember={remember} />
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormField label={t('email')} htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" invalid={!!errors.email} {...register('email')} />
@@ -72,10 +76,23 @@ export function LoginForm() {
             invalid={!!errors.password}
             {...register('password')}
           />
-          <Link href="/forgot-password" className="mt-1 inline-block text-xs text-ink-secondary hover:underline">
+        </FormField>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm text-ink-primary" title={t('rememberHint')}>
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-action-primary"
+            />
+            {t('remember')}
+          </label>
+          <Link href="/forgot-password" className="text-xs text-ink-secondary hover:underline">
             {t('forgotLink')}
           </Link>
-        </FormField>
+        </div>
+        {!remember && <p className="-mt-2 text-xs text-ink-muted">{t('rememberHint')}</p>}
 
         {login.isError && (
           <p role="alert" className="text-sm text-danger">

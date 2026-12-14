@@ -38,6 +38,10 @@ PMTool tổ chức dữ liệu theo 3 cấp: **Tổ chức** (Organization) → 
 
 Đăng nhập lần sau tại trang **Đăng nhập**; phiên đăng nhập dùng access token (15 phút) tự làm mới qua refresh token (cookie httpOnly, 30 ngày) — không cần đăng nhập lại thường xuyên.
 
+**Ghi nhớ đăng nhập.** Ô **Ghi nhớ đăng nhập** dưới ô mật khẩu được tick sẵn và áp dụng cho cả nút **Tiếp tục với Google**:
+- **Có tick:** đóng trình duyệt, mở lại vẫn còn đăng nhập. Phiên kéo dài 30 ngày và tự gia hạn mỗi lần bạn dùng.
+- **Bỏ tick** (nên làm trên máy tính dùng chung): **đóng trình duyệt là phải đăng nhập lại**; phiên cũng hết hạn nếu không dùng quá 1 ngày. Lưu ý: nếu trình duyệt bật chế độ "mở lại các tab đã đóng" (Chrome: *Tiếp tục từ nơi bạn đã dừng*), trình duyệt có thể giữ lại phiên — trên máy dùng chung hãy bấm **Đăng xuất** khi xong việc.
+
 **Bắt đầu nhanh.** Trên Dashboard của một tổ chức mới có thẻ **Bắt đầu nhanh** liệt kê 5 bước đầu tiên — tạo dự án, thêm ít nhất 5 công việc, mời một đồng đội, xác định phạm vi/WBS, tạo giao phẩm đầu tiên. Bước nào xong sẽ tự được tích (tính từ dữ liệu thật, không phải tự đánh dấu); bước kế tiếp có nút **Làm tiếp**. Bấm **Ẩn** để tắt (nhớ theo từng tổ chức trên trình duyệt), và thẻ tự biến mất khi xong cả 5 bước.
 
 **Dự án mẫu.** Khi **Tạo dự án** bạn có thể chọn **Bắt đầu từ**: *Dự án trống* hoặc một mẫu — *Dự án phần mềm*, *Tổ chức sự kiện*, *Chiến dịch marketing*. Mẫu tạo sẵn (bằng ngôn ngữ đang dùng): bản nháp **Phạm vi**, cây **WBS** đủ 4 cấp với **từ điển WBS**, các **hoạt động** xếp lịch nối tiếp theo ngày làm việc (bỏ thứ Bảy/Chủ nhật) từ ngày bắt đầu, một **mốc** ở cuối mỗi giai đoạn, **giao phẩm** kèm tiêu chí nghiệm thu, và vài **rủi ro** thường gặp. Toàn bộ chỉ là điểm khởi đầu — sửa, xoá hay thêm tuỳ ý; dự án mới từ mẫu không có cảnh báo nào ở Kiểm tra độ phủ.

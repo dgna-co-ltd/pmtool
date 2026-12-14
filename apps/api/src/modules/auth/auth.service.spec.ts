@@ -128,4 +128,77 @@ describe('AuthService.refresh', () => {
       data: { revokedAt: expect.any(Date), replacedByTokenId: 'rt_new' },
     });
   });
+
+  it('keeps "remember me" off when it rotates a session token', async () => {
+    prisma.db.refreshToken.findUnique.mockResolvedValue({
+      id: 'rt_1',
+      userId: user.id,
+      tokenHash: hashRefreshToken(rawToken),
+      expiresAt: new Date(Date.now() + 100_000),
+      revokedAt: null,
+      persistent: false,
+    });
+
+    const result = await service.refresh(rawToken);
+
+    expect(result.refreshToken.persistent).toBe(false);
+    expect(prisma.db.refreshToken.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ persistent: false }),
+    });
+  });
+});
+
+describe('AuthService.issueSession', () => {
+  function serviceWith(create: ReturnType<typeof vi.fn>) {
+    const prisma = {
+      db: {
+        refreshToken: { create },
+        user: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({
+            id: 'u1',
+            email: 'u@example.com',
+            fullName: 'U',
+            avatarUrl: null,
+            locale: 'vi',
+            themePref: 'system',
+            mascotCharacter: 'fox',
+            createdAt: new Date(),
+          }),
+        },
+      },
+    };
+    return new AuthService(
+      prisma as unknown as PrismaService,
+      new JwtService({}),
+      makeConfigService() as never,
+      {} as GamificationService,
+      {} as PresenceService,
+    );
+  }
+  const hours = (d: Date) => (d.getTime() - Date.now()) / 3_600_000;
+
+  it('remembers the sign-in for 30 days by default', async () => {
+    const create = vi.fn().mockResolvedValue({ id: 'rt' });
+    const { refreshToken } = await serviceWith(create).issueSession(
+      'u1',
+      'u@example.com',
+    );
+    expect(refreshToken.persistent).toBe(true);
+    expect(hours(refreshToken.expiresAt)).toBeGreaterThan(30 * 24 - 1);
+  });
+
+  it('without "remember me" the session lapses after a day unused', async () => {
+    const create = vi.fn().mockResolvedValue({ id: 'rt' });
+    const { refreshToken } = await serviceWith(create).issueSession(
+      'u1',
+      'u@example.com',
+      undefined,
+      false,
+    );
+    expect(refreshToken.persistent).toBe(false);
+    expect(hours(refreshToken.expiresAt)).toBeLessThanOrEqual(24);
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ persistent: false }),
+    });
+  });
 });

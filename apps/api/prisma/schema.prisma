@@ -203,6 +203,8 @@ model RefreshToken {
   revokedAt         DateTime?
   replacedByTokenId String?
   userAgent         String?
+  /// "Remember me": false means a browser-session cookie and a short idle timeout.
+  persistent        Boolean   @default(true)
   createdAt         DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

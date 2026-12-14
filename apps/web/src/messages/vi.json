@@ -139,6 +139,8 @@
       "noAccount": "Chưa có tài khoản?",
       "registerLink": "Đăng ký ngay",
       "forgotLink": "Quên mật khẩu?",
+      "remember": "Ghi nhớ đăng nhập",
+      "rememberHint": "Bỏ chọn khi dùng máy tính chung: đóng trình duyệt là phải đăng nhập lại.",
       "googleFailed": "Đăng nhập bằng Google không thành công. Vui lòng thử lại hoặc dùng email."
     },
     "register": {
