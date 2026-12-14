@@ -496,3 +496,20 @@ Mục **Lịch họp** ở thanh bên liệt kê các cuộc họp theo từng n
 - **Ai làm được gì:** mọi thành viên trừ Người xem (VIEWER) đều tạo được cuộc họp. Trong dự án, vai trò riêng của dự án được tính thay cho vai trò tổ chức. **Sửa** (giờ, người tham dự, nội dung, biên bản, trạng thái) dành cho người tổ chức, người được mời có quyền chỉnh sửa, và quản lý. Người xem chỉ xem và trả lời lời mời.
 - **Thông báo:** người được mời nhận thông báo trong chuông (bấm để mở cuộc họp) và qua Telegram nếu đã liên kết (xem [mục 16](#16-thông-báo-telegram)). Telegram nhắc trước khoảng 15 phút cho cuộc họp chưa huỷ.
 - **Chưa có:** kéo thả để đổi giờ trên lịch, đồng bộ hai chiều với Google Calendar/Outlook, đặt phòng họp, kiểu lặp khác hàng tuần (hàng ngày, hàng tháng, cách tuần).
+
+## 38. Chương trình (nhóm dự án)
+
+**Chương trình** gom các dự án cùng hướng tới một mục tiêu, ví dụ *Chuyển đổi số 2027* gồm các dự án ERP, CRM và Nâng cấp hạ tầng, để theo dõi chung tiến độ, rủi ro và thời hạn. Mỗi dự án thuộc tối đa một chương trình; dự án vẫn hoạt động như bình thường.
+
+- **Tạo:** mục **Chương trình** ở thanh bên → **+ Tạo chương trình**. Nhập tên (mã được gợi ý từ chữ cái đầu, ví dụ *CDS2027*, sửa được), mục tiêu, người quản lý chương trình, ngày bắt đầu/kết thúc (để trống thì lấy theo các dự án) và tick các dự án có sẵn để đưa vào ngay.
+- **Trang chương trình:**
+  - **Tiến độ** = số việc đã xong / tổng số việc của mọi dự án trong chương trình; cùng số dự án, **việc quá hạn** và **dự án trễ hạn** (đã qua ngày kết thúc dự kiến mà chưa hoàn thành hay lưu trữ).
+  - **Dòng thời gian:** mỗi dự án là một thanh từ ngày bắt đầu đến ngày kết thúc dự kiến; phần đậm là phần việc đã xong, thanh đỏ là dự án trễ hạn, vạch đỏ dọc là hôm nay. Dự án chưa có ngày hiện *Chưa có ngày*.
+  - **Bảng dự án:** trạng thái, tiến độ, số việc quá hạn, rủi ro/vấn đề đang mở, ngày kết thúc dự kiến và **mốc tới** (mốc quan trọng gần nhất chưa xong). Bấm tên dự án để mở dashboard của dự án.
+  - **Việc quá hạn trong chương trình:** các việc trễ hạn lâu nhất của mọi dự án, bấm để mở.
+- **Thêm/bỏ dự án:** trên trang chương trình, chọn một dự án có sẵn rồi **Thêm**, hoặc **+ Dự án mới** để tạo dự án nằm sẵn trong chương trình; nút **Bỏ** đưa dự án ra khỏi chương trình (dự án vẫn giữ nguyên). Cũng có thể chọn chương trình trong form **Tạo dự án**, hoặc đổi ở **Cài đặt** của dự án (ô **Chương trình**).
+- **Danh sách dự án** được xếp theo chương trình, dự án lẻ nằm cuối dưới dòng *Không thuộc chương trình*. Đầu mỗi dự án thuộc chương trình có dòng **Chương trình: …** để quay lại trang chương trình.
+- **Xoá chương trình** không xoá dự án nào; các dự án chỉ không còn thuộc chương trình đó.
+- **Ai làm được gì:** mọi thành viên đều xem được chương trình. Chủ sở hữu, Quản trị viên và PM tạo, sửa, xoá chương trình và thêm/bỏ dự án. **Người quản lý chương trình** (dù là Thành viên) sửa được chương trình và thêm/bỏ dự án, nhưng không xoá được chương trình. Đổi chương trình ở Cài đặt dự án cần quyền sửa dự án đó.
+- **Dự án riêng tư** chỉ được tính và hiện trong chương trình với người xem được dự án đó (xem [mục 26](#26-dự-án-riêng-tư)); người khác thấy con số tổng hợp không gồm dự án ấy. Chỉ thêm được vào chương trình những dự án mình xem được.
+- **Chưa có:** ngân sách/chi phí cấp chương trình, phụ thuộc giữa các dự án, Gantt gộp ở mức công việc.

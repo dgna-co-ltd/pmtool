@@ -171,6 +171,7 @@ export class PrivacyService {
       dictionary,
       artifacts,
       products,
+      programs,
       productResearch,
       departments,
       employees,
@@ -206,6 +207,7 @@ export class PrivacyService {
       db.wbsDictionaryEntry.findMany({ where }),
       db.artifact.findMany({ where }),
       db.product.findMany({ where }),
+      db.program.findMany({ where }),
       db.productResearch.findMany({ where }),
       db.department.findMany({ where }),
       db.employee.findMany({
@@ -267,6 +269,7 @@ export class PrivacyService {
       wbsDictionary: dictionary,
       artifacts,
       products,
+      programs,
       productResearch,
       departments,
       employees: employees.map(({ personal, ...e }) => ({

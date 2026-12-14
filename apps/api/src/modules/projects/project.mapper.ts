@@ -15,6 +15,7 @@ export function toProjectDto(project: Project): ProjectDto {
     isPrivate: project.isPrivate,
     estimationUnit: project.estimationUnit,
     productId: project.productId,
+    programId: project.programId,
     createdById: project.createdById,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),

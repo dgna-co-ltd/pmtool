@@ -240,7 +240,8 @@
     "feedback": "Feedback",
     "products": "Products",
     "people": "People",
-    "meetings": "Meetings"
+    "meetings": "Meetings",
+    "programs": "Programs"
   },
   "projects": {
     "list": {
@@ -2194,6 +2195,86 @@
       "following": "{count, plural, =0 {This and following meetings} other {This and the # following meetings}}",
       "all": "All {count} meetings in the series",
       "position": "meeting {index} of {total}"
+    }
+  },
+  "programs": {
+    "list": {
+      "title": "Programs",
+      "subtitle": "Group related projects to follow their progress, risks and deadlines together.",
+      "create": "+ New program",
+      "empty": "No programs yet. A program groups projects working toward one goal — e.g. \"Digital transformation 2027\" with the ERP, CRM and Training projects.",
+      "projects": "{count, plural, one {# project} other {# projects}}",
+      "managedBy": "Manager: {name}",
+      "noManager": "No manager yet"
+    },
+    "stats": {
+      "progress": "Progress",
+      "tasks": "{done}/{total} tasks done",
+      "projects": "Projects",
+      "overdue": "{count} overdue tasks",
+      "late": "{count} late projects",
+      "risks": "{count} open risks",
+      "issues": "{count} open issues",
+      "overdueLabel": "Overdue tasks",
+      "lateLabel": "Late projects",
+      "risksLabel": "Open risks / issues"
+    },
+    "form": {
+      "createTitle": "New program",
+      "editTitle": "Edit program",
+      "name": "Program name",
+      "key": "Program code",
+      "keyHint": "2–10 capital letters or digits, starting with a letter, e.g. DTX",
+      "description": "Goal / description",
+      "manager": "Program manager",
+      "none": "— None —",
+      "startDate": "Start date",
+      "targetEndDate": "Target end date",
+      "datesHint": "Leave empty to follow the program's projects.",
+      "status": "Status",
+      "projects": "Projects in the program",
+      "projectsHint": "You can add or remove projects later.",
+      "inOther": "now in {program}",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create program",
+      "error": "Something went wrong"
+    },
+    "detail": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the program \"{name}\"? Its projects are kept; they just no longer belong to it.",
+      "manager": "Manager",
+      "period": "Period",
+      "fromProjects": "(from the projects)",
+      "timeline": "Timeline",
+      "today": "Today",
+      "noDates": "No dates",
+      "projectsTitle": "Projects ({count})",
+      "addLabel": "Choose an existing project to add",
+      "addPlaceholder": "— Add an existing project —",
+      "add": "Add",
+      "newProject": "+ New project",
+      "noProjects": "This program has no projects yet.",
+      "remove": "Remove",
+      "removeLabel": "Remove {name} from the program",
+      "removeConfirm": "Remove the project \"{name}\" from the program? The project itself is kept.",
+      "colProject": "Project",
+      "colStatus": "Status",
+      "colProgress": "Progress",
+      "colOverdue": "Overdue",
+      "colRisks": "Risks/Issues",
+      "colEnd": "Target end",
+      "colMilestone": "Next milestone",
+      "late": "Late",
+      "overdueTitle": "Overdue tasks in the program",
+      "noOverdue": "No overdue tasks.",
+      "notFound": "Program not found."
+    },
+    "project": {
+      "field": "Program",
+      "none": "— Not in a program —",
+      "ungrouped": "Not in a program"
     }
   }
 }

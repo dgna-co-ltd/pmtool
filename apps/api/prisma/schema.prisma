@@ -73,6 +73,7 @@ model User {
   joinRequestsMade        OrgJoinRequest[]    @relation("JoinRequestUser")
   joinRequestsDecided     OrgJoinRequest[]    @relation("JoinRequestDecider")
   loginEvents             LoginEvent[]
+  managedPrograms         Program[]           @relation("ProgramManager")
   employeeProfiles        Employee[]
   organizedMeetings       Meeting[]           @relation("MeetingOrganizer")
   meetingAttendance       MeetingAttendee[]
@@ -96,6 +97,7 @@ model Organization {
   projects          Project[]
   projectMembers    ProjectMember[]
   products          Product[]
+  programs          Program[]
   productResearch   ProductResearch[]
   departments       Department[]
   employees         Employee[]
@@ -252,12 +254,14 @@ model Project {
   isPrivate      Boolean        @default(false) // visible only to org OWNER/ADMIN and project members
   estimationUnit EstimationUnit @default(POINTS) // what a sprint's load is measured in
   productId      String? // set when this project was spawned to implement a Product/Service's approved research/design
+  programId      String? // the program (group of related projects) this project belongs to, if any
   createdById    String
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
   organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   product        Product?               @relation(fields: [productId], references: [id], onDelete: SetNull)
+  program        Program?               @relation(fields: [programId], references: [id], onDelete: SetNull)
   members        ProjectMember[]
   dailySnapshots ProjectDailySnapshot[]
   tasks          Task[]
@@ -275,7 +279,33 @@ model Project {
   @@unique([organizationId, key])
   @@index([organizationId])
   @@index([productId])
+  @@index([programId])
   @@map("projects")
+}
+
+/// A group of related projects steered together toward one goal; its progress is the roll-up of its projects.
+model Program {
+  id             String        @id @default(cuid())
+  organizationId String
+  key            String // short code, e.g. "CDS" — same convention as Project.key, its own namespace
+  name           String
+  description    String?
+  status         ProjectStatus @default(ACTIVE)
+  managerId      String?
+  startDate      DateTime?
+  targetEndDate  DateTime?
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  manager      User?        @relation("ProgramManager", fields: [managerId], references: [id], onDelete: SetNull)
+  projects     Project[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+  @@index([managerId])
+  @@map("programs")
 }
 
 enum ProductStatus {

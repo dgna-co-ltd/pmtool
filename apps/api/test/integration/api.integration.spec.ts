@@ -194,6 +194,7 @@ describe('Auth flow', () => {
   it('rejects requests with no access token', async () => {
     await request(app.getHttpServer()).get(`${API_PREFIX}/auth/me`).expect(401);
   });
+
 });
 
 describe('Tenant isolation', () => {
@@ -5554,6 +5555,115 @@ describe('Products', () => {
 
     const list = await http().get(base).set(asUser(member)).expect(200);
     expect(list.body.data.map((p: { key: string }) => p.key)).toContain('CRM');
+  });
+});
+
+describe('Programs', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it("PMs run programs; a member manager may edit but not delete; private projects stay out of others' roll-ups", async () => {
+    const owner = await registerUser('Program Owner');
+    const org = await createOrg(owner.accessToken, 'Program Org');
+    const member = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Program Member',
+    );
+    const base = `${API_PREFIX}/organizations/${org.slug}/programs`;
+    const erp = await createProject(owner.accessToken, org.slug, 'ERP');
+    const secret = await http()
+      .post(`${API_PREFIX}/organizations/${org.slug}/projects`)
+      .set(asUser(owner))
+      .send({ key: 'SEC', name: 'Secret', isPrivate: true })
+      .expect(201);
+
+    await http()
+      .post(base)
+      .set(asUser(member))
+      .send({ key: 'CDS', name: 'Chuyển đổi số' })
+      .expect(403);
+
+    const created = await http()
+      .post(base)
+      .set(asUser(owner))
+      .send({
+        key: 'CDS',
+        name: 'Chuyển đổi số',
+        managerId: await getUserId(member.email),
+        projectIds: [erp.id, secret.body.data.id],
+      })
+      .expect(201);
+    expect(created.body.data.rollup.projectCount).toBe(2);
+    await http()
+      .post(base)
+      .set(asUser(owner))
+      .send({ key: 'CDS', name: 'Trùng mã' })
+      .expect(409);
+
+    // The member can't see the private project, so it is not in their view of the program.
+    const seen = await http()
+      .get(`${base}/CDS`)
+      .set(asUser(member))
+      .expect(200);
+    expect(seen.body.data.projects.map((p: { key: string }) => p.key)).toEqual([
+      'ERP',
+    ]);
+    expect(seen.body.data.canManage).toBe(true);
+
+    // As its manager the member edits it, but can't add a project they can't see, nor delete it.
+    await http()
+      .patch(`${base}/CDS`)
+      .set(asUser(member))
+      .send({ status: 'ON_HOLD' })
+      .expect(200);
+    const other = await createProject(owner.accessToken, org.slug, 'CRM');
+    await http()
+      .post(`${base}/CDS/projects`)
+      .set(asUser(member))
+      .send({ projectId: secret.body.data.id })
+      .expect(400);
+    await http()
+      .post(`${base}/CDS/projects`)
+      .set(asUser(member))
+      .send({ projectId: other.id })
+      .expect(201);
+    await http().delete(`${base}/CDS`).set(asUser(member)).expect(403);
+
+    // A project of another organization can't be put in.
+    const stranger = await registerUser('Program Stranger');
+    const otherOrg = await createOrg(stranger.accessToken, 'Other Program Org');
+    const foreign = await createProject(
+      stranger.accessToken,
+      otherOrg.slug,
+      'FOR',
+    );
+    await http()
+      .post(`${base}/CDS/projects`)
+      .set(asUser(owner))
+      .send({ projectId: foreign.id })
+      .expect(400);
+    await http()
+      .patch(`${API_PREFIX}/organizations/${org.slug}/projects/ERP`)
+      .set(asUser(owner))
+      .send({ programId: created.body.data.id })
+      .expect(200);
+    await http()
+      .patch(`${API_PREFIX}/organizations/${otherOrg.slug}/projects/FOR`)
+      .set(asUser(stranger))
+      .send({ programId: created.body.data.id })
+      .expect(400);
+
+    // Deleting the program keeps its projects.
+    await http().delete(`${base}/CDS`).set(asUser(owner)).expect(204);
+    const project = await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/projects/ERP`)
+      .set(asUser(owner))
+      .expect(200);
+    expect(project.body.data.programId).toBeNull();
   });
 });
 

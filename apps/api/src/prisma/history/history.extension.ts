@@ -151,6 +151,7 @@ async function describe(
         label: str(row.name),
         subject: null,
       };
+    case 'Program':
     case 'Product':
       return {
         organizationId: orgId,

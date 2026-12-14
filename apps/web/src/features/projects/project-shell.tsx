@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useProject } from '@pmtool/api-client';
+import { usePrograms, useProject } from '@pmtool/api-client';
 import { Badge } from '@pmtool/ui';
 import { Link, usePathname } from '../../i18n/navigation';
 import { BackHomeLinksWidget } from '../shell/back-home-links-widget';
@@ -89,11 +89,22 @@ export function ProjectShell({
       items: [{ href: `${base}/settings`, label: tTabs('settings') }],
     },
   ];
+  const tProgram = useTranslations('programs.project');
+  const { data: programs } = usePrograms(project?.programId ? orgSlug : undefined);
+  const program = project?.programId ? programs?.find((p) => p.id === project.programId) : undefined;
   const activeGroup = groups.find((g) => g.items.some((i) => pathname.startsWith(i.href)));
 
   return (
     <div>
       <BackHomeLinksWidget homeHref={`/${orgSlug}/dashboard`} className="mb-3 print:hidden" />
+      {program && (
+        <Link
+          href={`/${orgSlug}/programs/${program.key}`}
+          className="mb-1 inline-block text-xs text-ink-secondary hover:text-ink-primary hover:underline"
+        >
+          {tProgram('field')}: {program.name}
+        </Link>
+      )}
       {project && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <span className="font-mono text-xs font-semibold text-ink-muted">{project.key}</span>

@@ -240,7 +240,8 @@
     "feedback": "Góp ý",
     "products": "Sản phẩm/Dịch vụ",
     "people": "Nhân sự",
-    "meetings": "Lịch họp"
+    "meetings": "Lịch họp",
+    "programs": "Chương trình"
   },
   "projects": {
     "list": {
@@ -2194,6 +2195,86 @@
       "following": "{count, plural, =0 {Cuộc họp này và các buổi sau} other {Cuộc họp này và # buổi sau}}",
       "all": "Tất cả {count} cuộc họp trong chuỗi",
       "position": "buổi {index}/{total}"
+    }
+  },
+  "programs": {
+    "list": {
+      "title": "Chương trình",
+      "subtitle": "Nhóm các dự án liên quan để theo dõi chung tiến độ, rủi ro và thời hạn.",
+      "create": "+ Tạo chương trình",
+      "empty": "Chưa có chương trình nào. Chương trình gom các dự án cùng hướng tới một mục tiêu — ví dụ \"Chuyển đổi số 2027\" gồm các dự án ERP, CRM và Đào tạo.",
+      "projects": "{count} dự án",
+      "managedBy": "Quản lý: {name}",
+      "noManager": "Chưa có người quản lý"
+    },
+    "stats": {
+      "progress": "Tiến độ",
+      "tasks": "{done}/{total} việc xong",
+      "projects": "Dự án",
+      "overdue": "{count} việc quá hạn",
+      "late": "{count} dự án trễ hạn",
+      "risks": "{count} rủi ro mở",
+      "issues": "{count} vấn đề mở",
+      "overdueLabel": "Việc quá hạn",
+      "lateLabel": "Dự án trễ hạn",
+      "risksLabel": "Rủi ro / vấn đề mở"
+    },
+    "form": {
+      "createTitle": "Tạo chương trình",
+      "editTitle": "Sửa chương trình",
+      "name": "Tên chương trình",
+      "key": "Mã chương trình",
+      "keyHint": "2–10 chữ hoa hoặc số, bắt đầu bằng chữ, ví dụ CDS",
+      "description": "Mục tiêu / mô tả",
+      "manager": "Người quản lý chương trình",
+      "none": "— Chưa chọn —",
+      "startDate": "Ngày bắt đầu",
+      "targetEndDate": "Ngày kết thúc dự kiến",
+      "datesHint": "Để trống thì lấy theo các dự án trong chương trình.",
+      "status": "Trạng thái",
+      "projects": "Dự án thuộc chương trình",
+      "projectsHint": "Có thể thêm hoặc bỏ dự án sau.",
+      "inOther": "đang thuộc {program}",
+      "cancel": "Huỷ",
+      "save": "Lưu",
+      "create": "Tạo chương trình",
+      "error": "Có lỗi xảy ra"
+    },
+    "detail": {
+      "edit": "Sửa",
+      "delete": "Xoá",
+      "deleteConfirm": "Xoá chương trình \"{name}\"? Các dự án vẫn được giữ nguyên, chỉ không còn thuộc chương trình này.",
+      "manager": "Quản lý",
+      "period": "Thời gian",
+      "fromProjects": "(theo các dự án)",
+      "timeline": "Dòng thời gian",
+      "today": "Hôm nay",
+      "noDates": "Chưa có ngày",
+      "projectsTitle": "Các dự án ({count})",
+      "addLabel": "Chọn dự án có sẵn để thêm",
+      "addPlaceholder": "— Thêm dự án có sẵn —",
+      "add": "Thêm",
+      "newProject": "+ Dự án mới",
+      "noProjects": "Chương trình chưa có dự án nào.",
+      "remove": "Bỏ",
+      "removeLabel": "Bỏ {name} khỏi chương trình",
+      "removeConfirm": "Bỏ dự án \"{name}\" khỏi chương trình? Dự án vẫn được giữ nguyên.",
+      "colProject": "Dự án",
+      "colStatus": "Trạng thái",
+      "colProgress": "Tiến độ",
+      "colOverdue": "Quá hạn",
+      "colRisks": "Rủi ro/Vấn đề",
+      "colEnd": "Kết thúc dự kiến",
+      "colMilestone": "Mốc tới",
+      "late": "Trễ hạn",
+      "overdueTitle": "Việc quá hạn trong chương trình",
+      "noOverdue": "Không có việc quá hạn.",
+      "notFound": "Không tìm thấy chương trình."
+    },
+    "project": {
+      "field": "Chương trình",
+      "none": "— Không thuộc chương trình —",
+      "ungrouped": "Không thuộc chương trình"
     }
   }
 }

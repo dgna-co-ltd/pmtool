@@ -19,6 +19,7 @@ import { GamificationModule } from './modules/gamification/gamification.module';
 import { AiModule } from './modules/ai/ai.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { CharterModule } from './modules/charter/charter.module';
+import { ProgramsModule } from './modules/programs/programs.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ProductResearchModule } from './modules/product-research/product-research.module';
 import { HrModule } from './modules/hr/hr.module';
@@ -66,6 +67,7 @@ import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor
     TelegramModule,
     CharterModule,
     ProductsModule,
+    ProgramsModule,
     ProductResearchModule,
     HrModule,
     ScopeModule,

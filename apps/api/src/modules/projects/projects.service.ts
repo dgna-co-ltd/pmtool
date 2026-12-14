@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -32,6 +33,8 @@ export class ProjectsService {
     if (existing) {
       throw new ConflictException('Mã dự án đã tồn tại trong tổ chức này');
     }
+    if (input.programId)
+      await this.assertProgram(organizationId, input.programId);
 
     return this.prisma.db.$transaction(
       async (tx) => {
@@ -46,6 +49,7 @@ export class ProjectsService {
               ? new Date(input.targetEndDate)
               : undefined,
             isPrivate: input.isPrivate ?? false,
+            programId: input.programId,
             createdById,
           },
         });
@@ -217,12 +221,23 @@ export class ProjectsService {
     return project;
   }
 
+  /** A project can only join a program of its own organization. */
+  private async assertProgram(organizationId: string, programId: string) {
+    const program = await this.prisma.db.program.findFirst({
+      where: { organizationId, id: programId },
+      select: { id: true },
+    });
+    if (!program) throw new BadRequestException('Không tìm thấy chương trình');
+  }
+
   async update(
     organizationId: string,
     projectId: string,
     input: UpdateProjectInput,
     actor: { id: string; role: OrgRole },
   ): Promise<Project> {
+    if (input.programId)
+      await this.assertProgram(organizationId, input.programId);
     // Whoever makes a project private must not lock themselves out of it.
     if (input.isPrivate && !seesAllProjects(actor.role)) {
       await this.prisma.db.projectMember.upsert({
@@ -245,6 +260,7 @@ export class ProjectsService {
         sprintsEnabled: input.sprintsEnabled,
         isPrivate: input.isPrivate,
         estimationUnit: input.estimationUnit,
+        programId: input.programId,
         startDate:
           input.startDate === undefined
             ? undefined

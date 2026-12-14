@@ -37,6 +37,7 @@ export const AUDITED: Record<string, AuditModel> = {
   Organization: { type: 'Organization' },
   Membership: { type: 'Membership' },
   Project: { type: 'Project', ignore: ['taskSequence'] },
+  Program: { type: 'Program' },
   ProjectMember: { type: 'ProjectMember' },
   Task: {
     type: 'Task',

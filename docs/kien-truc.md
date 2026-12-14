@@ -146,6 +146,15 @@ flowchart LR
     H --> J["Ghi ActivityLog + cập nhật streak/huy hiệu"]
 ```
 
+### 1.17 Chương trình (Program)
+
+`programs` (tenant-scoped, trong `AUDITED`, duy nhất theo `(organizationId, key)`; `key` là không gian tên riêng) gom các dự án: `projects.programId` tuỳ chọn, FK `ON DELETE SET NULL`, có chỉ mục; một dự án thuộc tối đa một chương trình. `status` dùng chung enum `ProjectStatus`; `managerId` → `users` (`SET NULL`).
+
+- **Tổng hợp:** không lưu số liệu nào trên `programs`. `ProgramsService` (`modules/programs`) tính khi đọc bằng ba `groupBy` trên mọi dự án của các chương trình (việc theo trạng thái, việc quá hạn, rủi ro/vấn đề mở) và hàm thuần `rollup()` (có test). Dự án **trễ hạn** = `targetEndDate` đã qua và trạng thái khác COMPLETED/ARCHIVED.
+- **Dự án riêng tư:** mọi truy vấn dự án của chương trình loại `hiddenProjectIds()` của người xem, nên số liệu tổng hợp khác nhau theo người xem. Thêm dự án (khi tạo chương trình, `POST .../programs/:key/projects`) chỉ nhận dự án người gọi xem được.
+- **Phân quyền:** `GET programs[/:key]` — mọi thành viên. `POST programs`, `DELETE programs/:key` — `@Roles('OWNER','ADMIN','PM')`. `PATCH programs/:key`, `POST/DELETE programs/:key/projects` — kiểm tra trong controller (`canManageProgram`): OWNER/ADMIN/PM hoặc `program.managerId === người gọi`. `PATCH projects/:key { programId }` đi theo quyền sửa dự án và kiểm tra chương trình cùng tổ chức. DTO trả `canManage` để giao diện ẩn nút.
+- **Giao diện:** `features/programs` (danh sách dạng thẻ, trang chi tiết với dòng thời gian vẽ bằng CSS, không thêm thư viện); route `app/[locale]/[orgSlug]/programs[/[programKey]]`. Danh sách dự án nhóm theo chương trình; header dự án có link về chương trình. Xuất dữ liệu tổ chức gồm `programs`.
+
 ### 1.16 Nhân sự và sơ đồ tổ chức (HR)
 
 Ba bảng tenant-scoped, đều trong `AUDITED`:
@@ -348,13 +357,14 @@ Vai trò hiệu lực (xem trên) so với các nhóm `@Roles(...)`. Bảng dư�
 | **Phê duyệt** điều lệ và phạm vi | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Tạo/sửa sản phẩm, soạn văn bản nghiên cứu & thiết kế, tạo dự án triển khai từ sản phẩm | ✓ | ✓ | ✓ | ✗ | ✗ |
 | **Phê duyệt** văn bản nghiên cứu & thiết kế của sản phẩm | ✓ | ✓ | ✗ | ✗ | ✗ |
+| Tạo/xoá chương trình; sửa chương trình và thêm/bỏ dự án (Member/Viewer: chỉ khi là người quản lý chương trình) | ✓ | ✓ | ✓ | ✗ | ✗ |
 | Xem sơ đồ tổ chức, phòng ban, thông tin công việc của nhân sự | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Tạo/sửa/xoá phòng ban và hồ sơ nhân sự | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Xem/sửa thông tin cá nhân của **người khác** (của chính mình: mọi vai trò) | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Mời/đổi vai trò/xoá thành viên, đổi tên tổ chức | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Lưu trữ / khôi phục tổ chức | ✓ | ✗ | ✗ | ✗ | ✗ |
 
-Ghi chú: hai dòng về sản phẩm được kiểm chứng bởi các test tích hợp "Products" và "Product research & spawning a project" (Member bị chặn tạo/sửa, PM bị chặn phê duyệt), chưa nằm trong test ma trận 5 vai trò; tương tự ba dòng nhân sự được kiểm chứng bởi các test "HR: departments and the organization chart" và "HR: personal and identity information". Vai trò dự án (`ProjectMember`) thay thế vai trò tổ chức trong phạm vi dự án đó; sản phẩm không thuộc dự án nên luôn xét theo vai trò tổ chức. Người ngoài tổ chức nhận `403` ở mọi route. Giao diện ẩn/vô hiệu hoá các nút mà vai trò hiện tại không làm được (`usePermissions`, `packages/shared-types/src/common/permissions.ts`), nhưng **API luôn là nơi quyết định** — ẩn nút chỉ là tiện lợi.
+Ghi chú: hai dòng về sản phẩm được kiểm chứng bởi các test tích hợp "Products" và "Product research & spawning a project" (Member bị chặn tạo/sửa, PM bị chặn phê duyệt), chưa nằm trong test ma trận 5 vai trò; tương tự ba dòng nhân sự được kiểm chứng bởi các test "HR: departments and the organization chart" và "HR: personal and identity information". Dòng chương trình được kiểm chứng bởi test "Programs". Vai trò dự án (`ProjectMember`) thay thế vai trò tổ chức trong phạm vi dự án đó; sản phẩm không thuộc dự án nên luôn xét theo vai trò tổ chức. Người ngoài tổ chức nhận `403` ở mọi route. Giao diện ẩn/vô hiệu hoá các nút mà vai trò hiện tại không làm được (`usePermissions`, `packages/shared-types/src/common/permissions.ts`), nhưng **API luôn là nơi quyết định** — ẩn nút chỉ là tiện lợi.
 
 ### 2.5 Đồ thị phụ thuộc module (backend)
 

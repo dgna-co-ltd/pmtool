@@ -39,6 +39,7 @@ export function useCreateProject(orgSlug: string | undefined) {
       apiRequest<ProjectDto>(`/api/v1/organizations/${orgSlug}/projects`, { method: 'POST', body: input }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.list(orgSlug ?? '') });
+      queryClient.invalidateQueries({ queryKey: ['organizations', orgSlug ?? '', 'programs'] });
     },
   });
 }
@@ -54,6 +55,7 @@ export function useUpdateProject(orgSlug: string | undefined, projectKey: string
     onSuccess: (project) => {
       queryClient.setQueryData(projectKeys.detail(orgSlug ?? '', projectKey ?? ''), project);
       queryClient.invalidateQueries({ queryKey: projectKeys.list(orgSlug ?? '') });
+      queryClient.invalidateQueries({ queryKey: ['organizations', orgSlug ?? '', 'programs'] });
     },
   });
 }

@@ -98,6 +98,25 @@ function ProjectsIcon() {
   );
 }
 
+function ProgramsIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="6" rx="1" />
+      <rect x="3" y="13" width="8" height="8" rx="1" />
+      <rect x="13" y="13" width="8" height="8" rx="1" />
+      <path d="M7 9v4M17 9v4" />
+    </svg>
+  );
+}
+
 function ProductsIcon() {
   return (
     <svg
@@ -276,6 +295,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
     { href: `/${orgSlug}/dashboard`, label: 'Dashboard', icon: <DashboardIcon /> },
     { href: `/${orgSlug}/my-tasks`, label: tNav('myTasks'), icon: <MyTasksIcon /> },
     { href: `/${orgSlug}/meetings`, label: tNav('meetings'), icon: <MeetingsIcon /> },
+    { href: `/${orgSlug}/programs`, label: tNav('programs'), icon: <ProgramsIcon /> },
     { href: `/${orgSlug}/projects`, label: tNav('projects'), icon: <ProjectsIcon /> },
     { href: `/${orgSlug}/products`, label: tNav('products'), icon: <ProductsIcon /> },
     { href: `/${orgSlug}/people`, label: tNav('people'), icon: <PeopleIcon /> },
@@ -314,12 +334,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
           <CollapseIcon collapsed={collapsed} />
           {!collapsed && <span className="text-sm">{tNav('collapseSidebar')}</span>}
         </button>
-        <Sidebar
-          items={sidebarItems}
-          activeHref={pathname}
-          LinkComponent={SidebarLink}
-          collapsed={collapsed}
-        />
+        <Sidebar items={sidebarItems} activeHref={pathname} LinkComponent={SidebarLink} collapsed={collapsed} />
       </aside>
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <TopBar
@@ -357,11 +372,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
         <main className="flex-1 p-6">{children}</main>
       </div>
 
-      <MobileNavDrawer
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        title="Điều hướng"
-      >
+      <MobileNavDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} title="Điều hướng">
         <Sidebar items={sidebarItems} activeHref={pathname} LinkComponent={SidebarLink} />
         <div className="mt-auto border-t border-line-glass pt-4 sm:hidden">
           <LocaleSwitcherWidget />

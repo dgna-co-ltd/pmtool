@@ -30,3 +30,4 @@ export * from './sprints/schemas';
 export * from './reports/schemas';
 export * from './history/schemas';
 export * from './meetings/schemas';
+export * from './programs/schemas';

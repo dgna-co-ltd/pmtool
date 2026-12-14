@@ -37,6 +37,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'OrgJoinRequest',
   'Product',
   'ProductResearch',
+  'Program',
   'Department',
   'Employee',
   'EmployeePersonal',

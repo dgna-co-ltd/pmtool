@@ -21,6 +21,8 @@ export const createProjectSchema = z.object({
   locale: z.enum(LOCALES).optional(),
   /** Only owners/admins and explicit project members can see a private project. */
   isPrivate: z.boolean().optional(),
+  /** Put the new project in this program. */
+  programId: z.string().min(1).optional(),
 });
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
@@ -33,6 +35,8 @@ export const updateProjectSchema = z.object({
   sprintsEnabled: z.boolean().optional(),
   isPrivate: z.boolean().optional(),
   estimationUnit: z.enum(ESTIMATION_UNITS).optional(),
+  /** Move the project into a program, or out of it (null). */
+  programId: z.string().min(1).nullable().optional(),
 });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
@@ -49,6 +53,7 @@ export const projectSchema = z.object({
   isPrivate: z.boolean(),
   estimationUnit: z.enum(ESTIMATION_UNITS),
   productId: z.string().nullable(),
+  programId: z.string().nullable(),
   createdById: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),

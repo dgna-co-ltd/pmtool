@@ -6,6 +6,7 @@ import {
   ApiError,
   useAddProjectMember,
   useOrganizationMembers,
+  usePrograms,
   useProject,
   useProjectMembers,
   useRemoveProjectMember,
@@ -38,6 +39,7 @@ interface FormState {
   startDate: string;
   targetEndDate: string;
   isPrivate: boolean;
+  programId: string;
 }
 
 function toDateInputValue(iso: string | null): string {
@@ -49,6 +51,8 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
   const tStatus = useTranslations('projects.status');
   const { data: project } = useProject(orgSlug, projectKey);
   const updateProject = useUpdateProject(orgSlug, projectKey);
+  const { data: programs } = usePrograms(orgSlug);
+  const tProgram = useTranslations('programs.project');
   const [form, setForm] = useState<FormState | null>(null);
 
   useEffect(() => {
@@ -60,6 +64,7 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
       startDate: toDateInputValue(project.startDate),
       targetEndDate: toDateInputValue(project.targetEndDate),
       isPrivate: project.isPrivate,
+      programId: project.programId ?? '',
     });
   }, [project]);
 
@@ -81,6 +86,7 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
       description: form.description || null,
       status: form.status,
       isPrivate: form.isPrivate,
+      programId: form.programId || null,
       startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
       targetEndDate: form.targetEndDate ? new Date(form.targetEndDate).toISOString() : null,
     });
@@ -120,6 +126,19 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
           </Select>
         </FormField>
       </div>
+
+      {programs && (programs.length > 0 || form.programId) && (
+        <FormField label={tProgram('field')} htmlFor="project-program">
+          <Select id="project-program" {...field('programId')}>
+            <option value="">{tProgram('none')}</option>
+            {programs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.key} — {p.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
 
       <label className="flex items-start gap-2 text-sm text-ink-primary">
         <input

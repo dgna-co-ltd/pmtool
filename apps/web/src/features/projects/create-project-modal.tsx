@@ -5,8 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
 import { createProjectSchema, CreateProjectInput, PROJECT_TEMPLATES, templateStats } from '@pmtool/shared-types';
-import { useCreateProject, ApiError } from '@pmtool/api-client';
-import { Button, FormField, Input, Modal } from '@pmtool/ui';
+import { useCreateProject, usePrograms, ApiError } from '@pmtool/api-client';
+import { Button, FormField, Input, Modal, Select } from '@pmtool/ui';
 import { useRouter } from '../../i18n/navigation';
 
 function slugifyKey(value: string): string {
@@ -22,10 +22,13 @@ export function CreateProjectModal({
   orgSlug,
   open,
   onClose,
+  programId: fixedProgramId,
 }: {
   orgSlug: string;
   open: boolean;
   onClose: () => void;
+  /** Create the project inside this program (from the program's page). */
+  programId?: string;
 }) {
   const t = useTranslations('projects.create');
   const router = useRouter();
@@ -34,6 +37,9 @@ export function CreateProjectModal({
   const createProject = useCreateProject(orgSlug);
   const [keyTouched, setKeyTouched] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
+  const tProgram = useTranslations('programs.project');
+  const { data: programs } = usePrograms(fixedProgramId ? undefined : orgSlug);
+  const [programId, setProgramId] = useState('');
   const {
     register,
     handleSubmit,
@@ -44,13 +50,14 @@ export function CreateProjectModal({
 
   const onSubmit = handleSubmit((data) => {
     createProject.mutate(
-      { ...data, templateId, locale, isPrivate },
+      { ...data, templateId, locale, isPrivate, programId: fixedProgramId ?? (programId || undefined) },
       {
         onSuccess: (project) => {
           reset();
           setKeyTouched(false);
           setTemplateId(undefined);
           setIsPrivate(false);
+          setProgramId('');
           onClose();
           router.push(`/${orgSlug}/projects/${project.key}/tasks`);
         },
@@ -89,6 +96,19 @@ export function CreateProjectModal({
             {...register('description')}
           />
         </FormField>
+
+        {!fixedProgramId && programs && programs.length > 0 && (
+          <FormField label={tProgram('field')} htmlFor="project-program">
+            <Select id="project-program" value={programId} onChange={(e) => setProgramId(e.target.value)}>
+              <option value="">{tProgram('none')}</option>
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.key} — {p.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
 
         <label className="flex items-start gap-2 text-sm text-ink-primary">
           <input

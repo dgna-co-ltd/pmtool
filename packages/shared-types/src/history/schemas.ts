@@ -24,6 +24,7 @@ export const HISTORY_ENTITY_TYPES = [
   'Artifact',
   'Product',
   'ProductResearch',
+  'Program',
   'Department',
   'Employee',
   'EmployeePersonal',
