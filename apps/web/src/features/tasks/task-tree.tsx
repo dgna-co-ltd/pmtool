@@ -60,13 +60,12 @@ function AssigneeStack({ task }: { task: TaskDto }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       {primary && (
-        <span title={`${primary.fullName} — ${tRoles('assignee')}`}>
-          <UserAvatar
-            userId={primary.id}
-            name={primary.fullName}
-            character={primary.mascotCharacter}
-          />
-        </span>
+        <UserAvatar
+          userId={primary.id}
+          name={primary.fullName}
+          character={primary.mascotCharacter}
+          tooltip={`${primary.fullName} — ${tRoles('assignee')}`}
+        />
       )}
       {supporters.length > 0 && (
         <span

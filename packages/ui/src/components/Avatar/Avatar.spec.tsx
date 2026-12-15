@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Avatar } from './Avatar';
 
 describe('Avatar', () => {
@@ -32,5 +32,30 @@ describe('Avatar', () => {
       backgroundImage: 'url(/mascots/fox-directions.webp)',
       backgroundPosition: '50% 50%',
     });
+  });
+
+  it.each([
+    ['a character', { character: 'fox' }],
+    ['an animated character', { character: 'fox', animated: true }],
+    ['a photo', { src: 'https://example.com/a.png' }],
+    ['initials', {}],
+  ])('shows the name in a tooltip while the pointer is over %s', (_, extra) => {
+    const { container } = render(<Avatar name="Nguyễn Văn A" {...extra} />);
+    const face = container.firstElementChild!;
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.pointerEnter(face);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Nguyễn Văn A');
+
+    fireEvent.pointerLeave(face);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('hides the tooltip when the page scrolls', () => {
+    const { container } = render(<Avatar name="Trần Bích" character="fox" />);
+    fireEvent.pointerEnter(container.firstElementChild!);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

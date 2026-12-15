@@ -45,9 +45,7 @@ function PowerInterestGrid({ stakeholders }: { stakeholders: StakeholderDto[] })
                     className="flex h-24 flex-wrap content-start gap-1 rounded-md border border-line-glass bg-surface-subtle p-2"
                   >
                     {cell.map((s) => (
-                      <span key={s.id} title={s.fullName}>
-                        <UserAvatar userId={s.userId} name={s.fullName} />
-                      </span>
+                      <UserAvatar key={s.id} userId={s.userId} name={s.fullName} />
                     ))}
                   </div>
                 );

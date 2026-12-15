@@ -17,6 +17,7 @@ export function UserAvatar({
   size = 'sm',
   className,
   animated,
+  tooltip,
 }: {
   userId?: string | null;
   name: string;
@@ -25,6 +26,8 @@ export function UserAvatar({
   className?: string;
   /** The character's eyes follow the cursor — see Avatar's `animated` prop. Use sparingly. */
   animated?: boolean;
+  /** Hover text when it should say more than the name. */
+  tooltip?: string;
 }) {
   const { orgSlug } = useParams<{ orgSlug?: string }>();
   const { data: members } = useOrganizationMembers(character ? undefined : orgSlug);
@@ -33,5 +36,7 @@ export function UserAvatar({
     character ??
     (userId && me?.id === userId ? me.mascotCharacter : undefined) ??
     members?.find((m) => m.userId === userId)?.user?.mascotCharacter;
-  return <Avatar name={name} character={found} size={size} className={className} animated={animated} />;
+  return (
+    <Avatar name={name} character={found} size={size} className={className} animated={animated} tooltip={tooltip} />
+  );
 }

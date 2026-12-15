@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/cn';
 import { useAimCell } from '../../lib/pointer-aim';
@@ -28,6 +29,8 @@ export interface AvatarProps extends VariantProps<typeof avatarVariants> {
   character?: string | null;
   /** When true and `character` is set, the character's eyes follow the cursor (the effect the Gantt timeline's assignee icons use) instead of always facing forward. Opt-in: a page full of avatars all tracking the pointer at once would be noisy, so this is for the handful of places — like a leaderboard — where one or two characters take the spotlight. */
   animated?: boolean;
+  /** Hover text, when it should say more than the name (e.g. "Name — Assignee"). Defaults to the name. */
+  tooltip?: string;
   className?: string;
 }
 
@@ -38,22 +41,62 @@ function initialsFrom(name: string): string {
   return (first + last).toUpperCase();
 }
 
+type TipPosition = { x: number; y: number } | null;
+
+/** Hover handlers that place a name tooltip above the avatar. Touch is left out: a tap should do what the avatar's parent does. */
+function useNameTip() {
+  const [tip, setTip] = useState<TipPosition>(null);
+  const handlers = {
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'touch') return;
+      const box = e.currentTarget.getBoundingClientRect();
+      setTip({ x: box.left + box.width / 2, y: box.top });
+    },
+    onPointerLeave: () => setTip(null),
+  };
+  return { tip, hide: () => setTip(null), handlers };
+}
+
+/** The person's name over the avatar, portaled so a list or card that clips overflow does not cut it off. */
+function NameTip({ name, tip, hide }: { name: string; tip: TipPosition; hide: () => void }) {
+  useEffect(() => {
+    if (!tip) return;
+    // The tooltip is fixed to where the avatar was, so it goes away once the page moves.
+    window.addEventListener('scroll', hide, true);
+    return () => window.removeEventListener('scroll', hide, true);
+  }, [tip, hide]);
+  if (!tip || typeof document === 'undefined') return null;
+  return createPortal(
+    <span
+      role="tooltip"
+      className="pointer-events-none fixed z-[100] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-ink-primary px-2 py-1 text-xs font-medium text-surface shadow-lg"
+      style={{ left: tip.x, top: tip.y - 6 }}
+    >
+      {name}
+    </span>,
+    document.body,
+  );
+}
+
 function AnimatedCharacter({
   name,
   character,
   size,
   className,
+  tipHandlers,
 }: {
   name: string;
   character: string;
   size: AvatarProps['size'];
   className?: string;
+  tipHandlers: ReturnType<typeof useNameTip>['handlers'];
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const cell = useAimCell(ref);
   return (
     <span
       ref={ref}
+      {...tipHandlers}
       role="img"
       aria-label={name}
       className={cn(
@@ -72,13 +115,41 @@ function AnimatedCharacter({
   );
 }
 
-export function Avatar({ name, src, character, size, className, animated }: AvatarProps) {
+/** A person's picture: their mascot character, photo or initials. Hovering it shows their name. */
+export function Avatar(props: AvatarProps) {
+  const { tip, hide, handlers } = useNameTip();
+  return (
+    <>
+      <AvatarFace {...props} tipHandlers={handlers} />
+      <NameTip name={props.tooltip ?? props.name} tip={tip} hide={hide} />
+    </>
+  );
+}
+
+function AvatarFace({
+  name,
+  src,
+  character,
+  size,
+  className,
+  animated,
+  tipHandlers,
+}: AvatarProps & { tipHandlers: ReturnType<typeof useNameTip>['handlers'] }) {
   if (character) {
     if (animated) {
-      return <AnimatedCharacter name={name} character={character} size={size} className={className} />;
+      return (
+        <AnimatedCharacter
+          name={name}
+          character={character}
+          size={size}
+          className={className}
+          tipHandlers={tipHandlers}
+        />
+      );
     }
     return (
       <span
+        {...tipHandlers}
         role="img"
         aria-label={name}
         className={cn(
@@ -97,7 +168,7 @@ export function Avatar({ name, src, character, size, className, animated }: Avat
     );
   }
   return (
-    <span className={cn(avatarVariants({ size }), className)}>
+    <span {...tipHandlers} className={cn(avatarVariants({ size }), className)}>
       {src ? (
         <img src={src} alt={name} className="h-full w-full object-cover" />
       ) : (
