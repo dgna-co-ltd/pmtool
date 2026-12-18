@@ -249,6 +249,8 @@ model Project {
   name           String
   description    String?
   status         ProjectStatus  @default(PLANNING)
+  /// Lists put higher priorities first.
+  priority       TaskPriority   @default(MEDIUM)
   startDate      DateTime?
   targetEndDate  DateTime?
   taskSequence   Int            @default(0) // monotonically incremented to mint Task.humanKey
@@ -293,6 +295,8 @@ model Program {
   name           String
   description    String?
   status         ProjectStatus @default(ACTIVE)
+  /// Lists put higher priorities first.
+  priority       TaskPriority  @default(MEDIUM)
   managerId      String?
   startDate      DateTime?
   targetEndDate  DateTime?

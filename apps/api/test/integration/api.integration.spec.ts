@@ -5610,6 +5610,73 @@ describe('Programs', () => {
     Authorization: `Bearer ${u.accessToken}`,
   });
 
+  it('lists programs and projects most urgent first, and a priority change reorders them', async () => {
+    const owner = await registerUser('Priority Owner');
+    const org = await createOrg(owner.accessToken, 'Priority Org');
+    const projects = `${API_PREFIX}/organizations/${org.slug}/projects`;
+    const programs = `${API_PREFIX}/organizations/${org.slug}/programs`;
+    const make = (url: string, key: string, priority?: string) =>
+      http()
+        .post(url)
+        .set(asUser(owner))
+        .send({ key, name: key, priority })
+        .expect(201);
+    const keys = async (url: string) =>
+      (
+        (await http().get(url).set(asUser(owner)).expect(200)).body.data as {
+          key: string;
+        }[]
+      ).map((p) => p.key);
+
+    await make(projects, 'LOWP', 'LOW');
+    await make(projects, 'MIDP'); // defaults to MEDIUM
+    await make(projects, 'HOTP', 'CRITICAL');
+    await make(projects, 'HIGP', 'HIGH');
+    expect(await keys(projects)).toEqual(['HOTP', 'HIGP', 'MIDP', 'LOWP']);
+
+    await http()
+      .patch(`${projects}/LOWP`)
+      .set(asUser(owner))
+      .send({ priority: 'CRITICAL' })
+      .expect(200);
+    // Same priority: the newer project comes first.
+    expect((await keys(projects)).slice(0, 2)).toEqual(['HOTP', 'LOWP']);
+
+    const low = await make(programs, 'PGLOW', 'LOW');
+    expect(low.body.data.priority).toBe('LOW');
+    await make(programs, 'PGMID');
+    await make(programs, 'PGHIGH', 'HIGH');
+    expect(await keys(programs)).toEqual(['PGHIGH', 'PGMID', 'PGLOW']);
+    await http()
+      .patch(`${programs}/PGLOW`)
+      .set(asUser(owner))
+      .send({ priority: 'CRITICAL' })
+      .expect(200);
+    expect(await keys(programs)).toEqual(['PGLOW', 'PGHIGH', 'PGMID']);
+
+    // Inside a program, its projects follow the same order.
+    for (const key of ['MIDP', 'HIGP', 'HOTP'])
+      await http()
+        .post(`${programs}/PGMID/projects`)
+        .set(asUser(owner))
+        .send({
+          projectId: (
+            await http()
+              .get(`${projects}/${key}`)
+              .set(asUser(owner))
+              .expect(200)
+          ).body.data.id,
+        })
+        .expect(201);
+    const detail = await http()
+      .get(`${programs}/PGMID`)
+      .set(asUser(owner))
+      .expect(200);
+    expect(
+      (detail.body.data.projects as { key: string }[]).map((p) => p.key),
+    ).toEqual(['HOTP', 'HIGP', 'MIDP']);
+  });
+
   it("PMs run programs; a member manager may edit but not delete; private projects stay out of others' roll-ups", async () => {
     const owner = await registerUser('Program Owner');
     const org = await createOrg(owner.accessToken, 'Program Org');

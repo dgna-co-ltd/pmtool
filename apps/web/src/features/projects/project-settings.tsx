@@ -27,6 +27,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@pmtool/ui';
+import type { TaskPriority } from '@pmtool/shared-types';
+import { PrioritySelect } from './priority-select';
 import { usePermissions } from './use-permissions';
 
 const PROJECT_STATUSES = ['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED'] as const;
@@ -40,6 +42,7 @@ interface FormState {
   targetEndDate: string;
   isPrivate: boolean;
   programId: string;
+  priority: TaskPriority;
 }
 
 function toDateInputValue(iso: string | null): string {
@@ -65,6 +68,7 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
       targetEndDate: toDateInputValue(project.targetEndDate),
       isPrivate: project.isPrivate,
       programId: project.programId ?? '',
+      priority: project.priority,
     });
   }, [project]);
 
@@ -87,6 +91,7 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
       status: form.status,
       isPrivate: form.isPrivate,
       programId: form.programId || null,
+      priority: form.priority,
       startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
       targetEndDate: form.targetEndDate ? new Date(form.targetEndDate).toISOString() : null,
     });
@@ -126,6 +131,12 @@ function GeneralCard({ orgSlug, projectKey }: { orgSlug: string; projectKey: str
           </Select>
         </FormField>
       </div>
+
+      <PrioritySelect
+        id="project-priority"
+        value={form.priority}
+        onChange={(priority) => setForm((f) => (f ? { ...f, priority } : f))}
+      />
 
       {programs && (programs.length > 0 || form.programId) && (
         <FormField label={tProgram('field')} htmlFor="project-program">

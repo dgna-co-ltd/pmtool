@@ -2200,6 +2200,10 @@
     }
   },
   "programs": {
+    "priority": {
+      "label": "Priority",
+      "hint": "Lists put the highest priority first."
+    },
     "list": {
       "title": "Programs",
       "subtitle": "Group related projects to follow their progress, risks and deadlines together.",
@@ -2263,6 +2267,7 @@
       "removeConfirm": "Remove the project \"{name}\" from the program? The project itself is kept.",
       "colProject": "Project",
       "colStatus": "Status",
+      "colPriority": "Priority",
       "colProgress": "Progress",
       "colOverdue": "Overdue",
       "colRisks": "Risks/Issues",

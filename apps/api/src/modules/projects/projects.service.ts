@@ -50,6 +50,7 @@ export class ProjectsService {
               : undefined,
             isPrivate: input.isPrivate ?? false,
             programId: input.programId,
+            priority: input.priority,
             createdById,
           },
         });
@@ -204,7 +205,8 @@ export class ProjectsService {
     );
     return this.prisma.db.project.findMany({
       where: { organizationId, id: { notIn: hiddenIds } },
-      orderBy: { createdAt: 'desc' },
+      // Most urgent first (the enum runs LOW → CRITICAL), newest first within a priority.
+      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
     });
   }
 
@@ -257,6 +259,7 @@ export class ProjectsService {
         name: input.name,
         description: input.description,
         status: input.status,
+        priority: input.priority,
         sprintsEnabled: input.sprintsEnabled,
         isPrivate: input.isPrivate,
         estimationUnit: input.estimationUnit,

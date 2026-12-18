@@ -6,6 +6,7 @@ import { usePrograms, useProjects } from '@pmtool/api-client';
 import type { ProjectDto } from '@pmtool/shared-types';
 import { Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@pmtool/ui';
 import { Link } from '../../i18n/navigation';
+import { TaskPriorityBadge } from '../tasks/task-badges';
 import { CreateProjectModal } from './create-project-modal';
 
 const STATUS_VARIANT = {
@@ -21,6 +22,7 @@ export function ProjectList({ orgSlug }: { orgSlug: string }) {
   const tStatus = useTranslations('projects.status');
   const tPrivate = useTranslations('projects.private');
   const tProgram = useTranslations('programs.project');
+  const tPriority = useTranslations('programs.priority');
   const { data: projects, isLoading } = useProjects(orgSlug);
   const { data: programs } = usePrograms(orgSlug);
   const [createOpen, setCreateOpen] = useState(false);
@@ -65,13 +67,14 @@ export function ProjectList({ orgSlug }: { orgSlug: string }) {
                 <TableHeaderCell>Mã</TableHeaderCell>
                 <TableHeaderCell>Tên dự án</TableHeaderCell>
                 <TableHeaderCell>Trạng thái</TableHeaderCell>
+                <TableHeaderCell>{tPriority('label')}</TableHeaderCell>
               </TableRow>
             </TableHead>
             {groups.map((group) => (
               <TableBody key={group.id}>
                 {group.title && (
                   <TableRow>
-                    <TableCell colSpan={3} className="bg-surface-subtle text-sm font-semibold text-ink-primary">
+                    <TableCell colSpan={4} className="bg-surface-subtle text-sm font-semibold text-ink-primary">
                       {group.title}
                     </TableCell>
                   </TableRow>
@@ -98,6 +101,9 @@ export function ProjectList({ orgSlug }: { orgSlug: string }) {
                     </TableCell>
                     <TableCell>
                       <Badge variant={STATUS_VARIANT[project.status]}>{tStatus(project.status)}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <TaskPriorityBadge priority={project.priority} />
                     </TableCell>
                   </TableRow>
                 ))}

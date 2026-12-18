@@ -148,7 +148,7 @@ flowchart LR
 
 ### 1.17 Chương trình (Program)
 
-`programs` (tenant-scoped, trong `AUDITED`, duy nhất theo `(organizationId, key)`; `key` là không gian tên riêng) gom các dự án: `projects.programId` tuỳ chọn, FK `ON DELETE SET NULL`, có chỉ mục; một dự án thuộc tối đa một chương trình. `status` dùng chung enum `ProjectStatus`; `managerId` → `users` (`SET NULL`).
+`programs` (tenant-scoped, trong `AUDITED`, duy nhất theo `(organizationId, key)`; `key` là không gian tên riêng) gom các dự án: `projects.programId` tuỳ chọn, FK `ON DELETE SET NULL`, có chỉ mục; một dự án thuộc tối đa một chương trình. `status` dùng chung enum `ProjectStatus`; `managerId` → `users` (`SET NULL`). `programs.priority` và `projects.priority` dùng chung enum `TaskPriority` (mặc định `MEDIUM`, migration `20261218000000_project_program_priority`); Postgres xếp enum theo thứ tự khai báo `LOW → CRITICAL` nên các danh sách dùng `orderBy: { priority: 'desc' }` làm khoá đầu: chương trình `[priority, status, createdAt desc]`, dự án `[priority, createdAt desc]`, dự án trong chương trình `[priority, startDate, key]`. Kiểm chứng bởi test tích hợp "Programs" và e2e `programs.spec.ts`.
 
 - **Tổng hợp:** không lưu số liệu nào trên `programs`. `ProgramsService` (`modules/programs`) tính khi đọc bằng ba `groupBy` trên mọi dự án của các chương trình (việc theo trạng thái, việc quá hạn, rủi ro/vấn đề mở) và hàm thuần `rollup()` (có test). Dự án **trễ hạn** = `targetEndDate` đã qua và trạng thái khác COMPLETED/ARCHIVED.
 - **Dự án riêng tư:** mọi truy vấn dự án của chương trình loại `hiddenProjectIds()` của người xem, nên số liệu tổng hợp khác nhau theo người xem. Thêm dự án (khi tạo chương trình, `POST .../programs/:key/projects`) chỉ nhận dự án người gọi xem được.

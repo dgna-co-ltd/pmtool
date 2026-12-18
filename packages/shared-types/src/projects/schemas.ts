@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LOCALES, ORG_ROLES, PROJECT_STATUSES } from '../common/enums';
+import { LOCALES, ORG_ROLES, PROJECT_STATUSES, TASK_PRIORITIES } from '../common/enums';
 import { ESTIMATION_UNITS } from '../sprints/schemas';
 import { templateIdSchema } from '../templates/catalog';
 
@@ -23,6 +23,8 @@ export const createProjectSchema = z.object({
   isPrivate: z.boolean().optional(),
   /** Put the new project in this program. */
   programId: z.string().min(1).optional(),
+  /** Lists put higher priorities first. Defaults to MEDIUM. */
+  priority: z.enum(TASK_PRIORITIES).optional(),
 });
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
@@ -30,6 +32,7 @@ export const updateProjectSchema = z.object({
   name: z.string().min(1).max(160).optional(),
   description: z.string().max(2000).nullable().optional(),
   status: z.enum(PROJECT_STATUSES).optional(),
+  priority: z.enum(TASK_PRIORITIES).optional(),
   startDate: z.string().datetime().nullable().optional(),
   targetEndDate: z.string().datetime().nullable().optional(),
   sprintsEnabled: z.boolean().optional(),
@@ -47,6 +50,7 @@ export const projectSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   status: z.enum(PROJECT_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
   startDate: z.string().nullable(),
   targetEndDate: z.string().nullable(),
   sprintsEnabled: z.boolean(),

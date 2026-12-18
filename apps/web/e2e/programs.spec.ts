@@ -87,3 +87,60 @@ test('grouping projects into a program: roll-up, adding, creating inside, moving
   await expect(page.getByRole('link', { name: 'Đào tạo' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Không thuộc chương trình/ })).toHaveCount(0);
 });
+
+test('projects and programs are listed most urgent first, and changing a priority reorders them', async ({ page }) => {
+  test.setTimeout(120_000);
+  const owner = makeUser('prio');
+  await registerUser(page, owner);
+  const org = makeOrg('prio');
+  await createOrganization(page, org);
+
+  const low = makeProject('LOW');
+  const hot = makeProject('HOT');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await createProject(page, low);
+  // The second project is made critical in the create form.
+  await page.goto(`/vi/${org.slug}/projects`);
+  await page.getByRole('button', { name: 'Tạo dự án' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tên dự án').fill(hot.name);
+  await dialog.getByLabel('Mã dự án').fill(hot.key);
+  await expect(dialog.getByLabel('Độ ưu tiên')).toHaveValue('MEDIUM');
+  await dialog.getByLabel('Độ ưu tiên').selectOption({ label: 'Khẩn cấp' });
+  await dialog.getByRole('button', { name: 'Tạo dự án' }).click();
+  await page.waitForURL(new RegExp(hot.key));
+
+  const firstProject = () => page.getByRole('row').nth(1);
+  await page.goto(`/vi/${org.slug}/projects`);
+  await expect(firstProject()).toContainText(hot.key);
+  await expect(firstProject()).toContainText('Khẩn cấp');
+
+  // Raising the other one above it from its settings.
+  await page.goto(`/vi/${org.slug}/projects/${low.key}/settings`);
+  await page.getByLabel('Độ ưu tiên').selectOption({ label: 'Khẩn cấp' });
+  await page.getByRole('button', { name: 'Lưu' }).first().click();
+  await expect(page.getByLabel('Độ ưu tiên')).toHaveValue('CRITICAL');
+  // Both critical now; lowering HOT puts LOW on top.
+  await page.goto(`/vi/${org.slug}/projects/${hot.key}/settings`);
+  await page.getByLabel('Độ ưu tiên').selectOption({ label: 'Thấp' });
+  await page.getByRole('button', { name: 'Lưu' }).first().click();
+  await expect(page.getByLabel('Độ ưu tiên')).toHaveValue('LOW');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await expect(firstProject()).toContainText(low.key);
+
+  // Programs: a high one goes ahead of a medium one made earlier.
+  for (const [name, level] of [
+    ['Vận hành', null],
+    ['Khẩn trương', 'Cao'],
+  ] as const) {
+    await page.goto(`/vi/${org.slug}/programs`);
+    await page.getByRole('button', { name: '+ Tạo chương trình' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Tên chương trình').fill(name);
+    if (level) await form.getByLabel('Độ ưu tiên').selectOption({ label: level });
+    await form.getByRole('button', { name: 'Tạo chương trình' }).click();
+    await page.waitForURL(/programs\/[A-Z]/);
+  }
+  await page.goto(`/vi/${org.slug}/programs`);
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Khẩn trương');
+});

@@ -28,6 +28,7 @@ import { formatDate } from '../../lib/date-input';
 import { usePermissions } from '../projects/use-permissions';
 import { CreateProjectModal } from '../projects/create-project-modal';
 import { BackHomeLinksWidget } from '../shell/back-home-links-widget';
+import { TaskPriorityBadge } from '../tasks/task-badges';
 import { ProgramFormModal } from './program-form-modal';
 import { PROGRAM_STATUS_VARIANT, ProgressBar, programPeriod } from './program-list';
 
@@ -139,6 +140,9 @@ function ProjectRow({
       <TableCell>
         <Badge variant={PROGRAM_STATUS_VARIANT[p.status]}>{tStatus(p.status)}</Badge>
       </TableCell>
+      <TableCell>
+        <TaskPriorityBadge priority={p.priority} />
+      </TableCell>
       <TableCell className="min-w-[8rem]">
         <div className="flex items-center gap-2">
           <ProgressBar percent={p.completionPercent} label={`${t('colProgress')} ${p.key}`} />
@@ -218,6 +222,7 @@ export function ProgramDetail({ orgSlug, programKey }: { orgSlug: string; progra
               <span className="font-mono text-xs font-semibold text-ink-muted">{program.key}</span>
               <h1 className="text-lg font-semibold text-ink-primary">{program.name}</h1>
               <Badge variant={PROGRAM_STATUS_VARIANT[program.status]}>{tStatus(program.status)}</Badge>
+              <TaskPriorityBadge priority={program.priority} />
             </div>
             <p className="mt-1 text-sm text-ink-secondary">
               {t('detail.manager')}: {program.manager?.fullName ?? t('list.noManager')}
@@ -323,6 +328,7 @@ export function ProgramDetail({ orgSlug, programKey }: { orgSlug: string; progra
                 <TableRow>
                   <TableHeaderCell>{t('detail.colProject')}</TableHeaderCell>
                   <TableHeaderCell>{t('detail.colStatus')}</TableHeaderCell>
+                  <TableHeaderCell>{t('detail.colPriority')}</TableHeaderCell>
                   <TableHeaderCell>{t('detail.colProgress')}</TableHeaderCell>
                   <TableHeaderCell>{t('detail.colOverdue')}</TableHeaderCell>
                   <TableHeaderCell>{t('detail.colRisks')}</TableHeaderCell>

@@ -2200,6 +2200,10 @@
     }
   },
   "programs": {
+    "priority": {
+      "label": "Độ ưu tiên",
+      "hint": "Danh sách xếp mức ưu tiên cao lên trước."
+    },
     "list": {
       "title": "Chương trình",
       "subtitle": "Nhóm các dự án liên quan để theo dõi chung tiến độ, rủi ro và thời hạn.",
@@ -2263,6 +2267,7 @@
       "removeConfirm": "Bỏ dự án \"{name}\" khỏi chương trình? Dự án vẫn được giữ nguyên.",
       "colProject": "Dự án",
       "colStatus": "Trạng thái",
+      "colPriority": "Ưu tiên",
       "colProgress": "Tiến độ",
       "colOverdue": "Quá hạn",
       "colRisks": "Rủi ro/Vấn đề",

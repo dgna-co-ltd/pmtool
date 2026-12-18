@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrgRole, Prisma, Program } from '@prisma/client';
+import { OrgRole, Prisma, Program, TaskPriority } from '@prisma/client';
 import {
   CreateProgramInput,
   PROJECT_STATUSES,
@@ -44,6 +44,7 @@ type ProjectRow = {
   key: string;
   name: string;
   status: (typeof PROJECT_STATUSES)[number];
+  priority: TaskPriority;
   isPrivate: boolean;
   startDate: Date | null;
   targetEndDate: Date | null;
@@ -153,12 +154,18 @@ export class ProgramsService {
         key: true,
         name: true,
         status: true,
+        priority: true,
         isPrivate: true,
         startDate: true,
         targetEndDate: true,
         programId: true,
       },
-      orderBy: [{ startDate: { sort: 'asc', nulls: 'last' } }, { key: 'asc' }],
+      // Most urgent first (the enum runs LOW → CRITICAL), then by start date.
+      orderBy: [
+        { priority: 'desc' },
+        { startDate: { sort: 'asc', nulls: 'last' } },
+        { key: 'asc' },
+      ],
     });
   }
 
@@ -220,6 +227,7 @@ export class ProgramsService {
       name: p.name,
       description: p.description,
       status: p.status,
+      priority: p.priority,
       managerId: p.managerId,
       manager: p.manager,
       startDate: p.startDate?.toISOString() ?? null,
@@ -236,7 +244,7 @@ export class ProgramsService {
     const programs = await this.prisma.db.program.findMany({
       where: { organizationId },
       include: PROGRAM_INCLUDE,
-      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+      orderBy: [{ priority: 'desc' }, { status: 'asc' }, { createdAt: 'desc' }],
     });
     const now = new Date();
     const projects = await this.projectsOf(
@@ -338,6 +346,7 @@ export class ProgramsService {
         key: p.key,
         name: p.name,
         status: p.status,
+        priority: p.priority,
         isPrivate: p.isPrivate,
         startDate: p.startDate?.toISOString() ?? null,
         targetEndDate: p.targetEndDate?.toISOString() ?? null,
@@ -443,6 +452,7 @@ export class ProgramsService {
           name: input.name,
           description: input.description,
           managerId: input.managerId ?? null,
+          priority: input.priority,
           startDate: start,
           targetEndDate: end,
           createdById: viewer.id,
@@ -479,6 +489,7 @@ export class ProgramsService {
         name: input.name,
         description: input.description,
         status: input.status,
+        priority: input.priority,
         managerId: input.managerId,
         startDate: start,
         targetEndDate: end,

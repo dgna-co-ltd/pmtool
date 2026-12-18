@@ -10,10 +10,17 @@ import {
   useProjects,
   useUpdateProgram,
 } from '@pmtool/api-client';
-import { PROJECT_STATUSES, programKeySchema, type ProgramDto, type ProjectStatus } from '@pmtool/shared-types';
+import {
+  PROJECT_STATUSES,
+  programKeySchema,
+  type ProgramDto,
+  type ProjectStatus,
+  type TaskPriority,
+} from '@pmtool/shared-types';
 import { Button, FormField, Input, Modal, Select } from '@pmtool/ui';
 import { useRouter } from '../../i18n/navigation';
 import { dateInputToIso, isoToDateInput } from '../../lib/date-input';
+import { PrioritySelect } from '../projects/priority-select';
 
 function slugifyKey(value: string): string {
   return value
@@ -38,6 +45,7 @@ interface FormState {
   startDate: string;
   targetEndDate: string;
   status: ProjectStatus;
+  priority: TaskPriority;
   projectIds: string[];
 }
 
@@ -49,6 +57,7 @@ const EMPTY: FormState = {
   startDate: '',
   targetEndDate: '',
   status: 'ACTIVE',
+  priority: 'MEDIUM',
   projectIds: [],
 };
 
@@ -92,6 +101,7 @@ export function ProgramFormModal({
             startDate: isoToDateInput(program.startDate),
             targetEndDate: isoToDateInput(program.targetEndDate),
             status: program.status,
+            priority: program.priority,
             projectIds: [],
           }
         : EMPTY,
@@ -106,6 +116,7 @@ export function ProgramFormModal({
     e.preventDefault();
     const common = {
       name: form.name.trim(),
+      priority: form.priority,
       startDate: form.startDate ? dateInputToIso(form.startDate) : undefined,
       targetEndDate: form.targetEndDate ? dateInputToIso(form.targetEndDate) : undefined,
     };
@@ -197,6 +208,8 @@ export function ProgramFormModal({
             ))}
           </Select>
         </FormField>
+
+        <PrioritySelect id="program-priority" value={form.priority} onChange={(v) => set('priority', v)} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label={t('startDate')} htmlFor="program-start" hint={t('datesHint')}>

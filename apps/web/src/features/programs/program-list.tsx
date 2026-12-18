@@ -8,6 +8,7 @@ import { Badge, Button, Card } from '@pmtool/ui';
 import { Link } from '../../i18n/navigation';
 import { formatDate } from '../../lib/date-input';
 import { usePermissions } from '../projects/use-permissions';
+import { TaskPriorityBadge } from '../tasks/task-badges';
 import { ProgramFormModal } from './program-form-modal';
 
 export const PROGRAM_STATUS_VARIANT = {
@@ -63,7 +64,10 @@ function ProgramCard({ orgSlug, program }: { orgSlug: string; program: ProgramDt
             </Link>
           </h2>
         </div>
-        <Badge variant={PROGRAM_STATUS_VARIANT[program.status]}>{tStatus(program.status)}</Badge>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Badge variant={PROGRAM_STATUS_VARIANT[program.status]}>{tStatus(program.status)}</Badge>
+          <TaskPriorityBadge priority={program.priority} />
+        </div>
       </div>
       {program.description && <p className="line-clamp-2 text-sm text-ink-secondary">{program.description}</p>}
       <div>

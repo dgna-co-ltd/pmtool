@@ -4,10 +4,17 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
-import { createProjectSchema, CreateProjectInput, PROJECT_TEMPLATES, templateStats } from '@pmtool/shared-types';
+import {
+  createProjectSchema,
+  CreateProjectInput,
+  PROJECT_TEMPLATES,
+  templateStats,
+  type TaskPriority,
+} from '@pmtool/shared-types';
 import { useCreateProject, usePrograms, ApiError } from '@pmtool/api-client';
 import { Button, FormField, Input, Modal, Select } from '@pmtool/ui';
 import { useRouter } from '../../i18n/navigation';
+import { PrioritySelect } from './priority-select';
 
 function slugifyKey(value: string): string {
   return value
@@ -40,6 +47,7 @@ export function CreateProjectModal({
   const tProgram = useTranslations('programs.project');
   const { data: programs } = usePrograms(fixedProgramId ? undefined : orgSlug);
   const [programId, setProgramId] = useState('');
+  const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const {
     register,
     handleSubmit,
@@ -50,7 +58,7 @@ export function CreateProjectModal({
 
   const onSubmit = handleSubmit((data) => {
     createProject.mutate(
-      { ...data, templateId, locale, isPrivate, programId: fixedProgramId ?? (programId || undefined) },
+      { ...data, templateId, locale, isPrivate, priority, programId: fixedProgramId ?? (programId || undefined) },
       {
         onSuccess: (project) => {
           reset();
@@ -58,6 +66,7 @@ export function CreateProjectModal({
           setTemplateId(undefined);
           setIsPrivate(false);
           setProgramId('');
+          setPriority('MEDIUM');
           onClose();
           router.push(`/${orgSlug}/projects/${project.key}/tasks`);
         },
@@ -96,6 +105,8 @@ export function CreateProjectModal({
             {...register('description')}
           />
         </FormField>
+
+        <PrioritySelect id="project-priority" value={priority} onChange={setPriority} />
 
         {!fixedProgramId && programs && programs.length > 0 && (
           <FormField label={tProgram('field')} htmlFor="project-program">

@@ -14,6 +14,8 @@ export const createProgramSchema = z.object({
   managerId: z.string().min(1).optional(),
   startDate: z.string().datetime().optional(),
   targetEndDate: z.string().datetime().optional(),
+  /** Lists put higher priorities first. Defaults to MEDIUM. */
+  priority: z.enum(TASK_PRIORITIES).optional(),
   /** Existing projects to put in the program straight away. */
   projectIds: z.array(z.string().min(1)).max(200).optional(),
 });
@@ -23,6 +25,7 @@ export const updateProgramSchema = z.object({
   name: z.string().min(1).max(160).optional(),
   description: z.string().max(2000).nullable().optional(),
   status: z.enum(PROJECT_STATUSES).optional(),
+  priority: z.enum(TASK_PRIORITIES).optional(),
   managerId: z.string().min(1).nullable().optional(),
   startDate: dateOrNull.optional(),
   targetEndDate: dateOrNull.optional(),
@@ -63,6 +66,7 @@ export const programSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   status: z.enum(PROJECT_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
   managerId: z.string().nullable(),
   manager: z.object({ id: z.string(), fullName: z.string(), mascotCharacter: z.string() }).nullable(),
   startDate: z.string().nullable(),
@@ -81,6 +85,7 @@ export const programProjectSchema = z.object({
   key: z.string(),
   name: z.string(),
   status: z.enum(PROJECT_STATUSES),
+  priority: z.enum(TASK_PRIORITIES),
   isPrivate: z.boolean(),
   startDate: z.string().nullable(),
   targetEndDate: z.string().nullable(),
