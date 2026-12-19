@@ -286,3 +286,79 @@ test('editing a weekly series like Google Calendar: this and following, how ofte
   await page.getByRole('link', { name: /Họp sprint/ }).click();
   await expect(page.getByText(/Hàng tuần/)).toHaveCount(0);
 });
+
+test("a project's meeting notes gather the minutes of past meetings, edit the same minutes and link to the calendar", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const owner = makeUser('notes');
+  await registerUser(page, owner);
+  const org = makeOrg('notes');
+  await createOrganization(page, org);
+  const project = makeProject('NOTE');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await createProject(page, project);
+  const dayOffset = (days: number) =>
+    page.evaluate((n) => {
+      const d = new Date(Date.now() + n * 86_400_000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }, days);
+
+  // Two meetings that already took place and one still to come, made from the notes page.
+  for (const [title, day] of [
+    ['Họp khởi động', -3],
+    ['Họp tiến độ tuần', -1],
+    ['Họp tuần sau', 7],
+  ] as const) {
+    await page.goto(`/vi/${org.slug}/projects/${project.key}/meeting-notes`);
+    await page.getByRole('button', { name: '+ Cuộc họp mới' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Tiêu đề').fill(title);
+    await dialog.getByLabel('Ngày').fill(await dayOffset(day));
+    await dialog.getByLabel('Bắt đầu').fill('09:00');
+    await dialog.getByRole('button', { name: 'Lên lịch', exact: true }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible({ timeout: 15_000 });
+  }
+
+  // The tab under the project's schedule lists only the past meetings, newest first, both without minutes.
+  await page.goto(`/vi/${org.slug}/projects/${project.key}/meetings`);
+  await page
+    .getByRole('link', { name: /Ghi chú họp/ })
+    .first()
+    .click();
+  await page.waitForURL(/meeting-notes/);
+  const entries = page.getByRole('article');
+  await expect(entries).toHaveCount(2);
+  await expect(entries.nth(0)).toHaveAccessibleName('Họp tiến độ tuần');
+  await expect(entries.nth(1)).toHaveAccessibleName('Họp khởi động');
+  await expect(page.getByRole('tab', { name: 'Chưa có biên bản (2)' })).toBeVisible();
+
+  // Writing minutes here saves them on the meeting itself.
+  const kickoff = page.getByRole('article', { name: 'Họp khởi động' });
+  await kickoff.getByLabel('Biên bản họp').fill('Chốt phạm vi và ngân sách giai đoạn 1.');
+  await kickoff.getByLabel('Biên bản họp').blur();
+  await expect(kickoff.getByText('✓ Đã lưu')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Đã có biên bản (1)' })).toBeVisible();
+
+  // Search ignores accents; the filter hides the one still missing minutes.
+  await page.getByLabel('Tìm trong ghi chú…').fill('ngan sach');
+  await expect(entries).toHaveCount(1);
+  await page.getByLabel('Tìm trong ghi chú…').fill('');
+  await page.getByRole('tab', { name: /^Chưa có biên bản/ }).click();
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toHaveAccessibleName('Họp tiến độ tuần');
+  await page.getByRole('tab', { name: /^Tất cả/ }).click();
+
+  // The meeting shows the same minutes and links back to the notes.
+  await kickoff.getByRole('link', { name: 'Họp khởi động' }).click();
+  await expect(page.getByRole('heading', { name: 'Họp khởi động' })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await expect(page.getByLabel('Biên bản họp')).toHaveValue('Chốt phạm vi và ngân sách giai đoạn 1.');
+  await page.getByRole('link', { name: `Tất cả ghi chú họp của ${project.key} →` }).click();
+  await page.waitForURL(/meeting-notes/);
+
+  // "Xem trên lịch" opens the project's calendar on that meeting's week.
+  await page.getByRole('article', { name: 'Họp tiến độ tuần' }).getByRole('link', { name: 'Xem trên lịch' }).click();
+  await page.waitForURL(/meetings\?view=week&date=/);
+  await expect(page.getByText('Họp tiến độ tuần').first()).toBeVisible();
+});

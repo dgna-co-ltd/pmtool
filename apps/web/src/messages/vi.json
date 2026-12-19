@@ -290,7 +290,8 @@
       "wbs": "WBS",
       "viewerNotice": "Bạn chỉ có quyền xem trong dự án này. Liên hệ PM hoặc quản trị viên nếu cần chỉnh sửa.",
       "sprints": "Sprint",
-      "meetings": "Cuộc họp"
+      "meetings": "Cuộc họp",
+      "meetingNotes": "Ghi chú họp"
     },
     "settings": {
       "title": "Cài đặt dự án",
@@ -2057,6 +2058,25 @@
     }
   },
   "meetings": {
+    "notes": {
+      "title": "Ghi chú họp",
+      "subtitle": "Biên bản các cuộc họp đã diễn ra của dự án, mới nhất lên đầu. Ghi ở đây hay trong cuộc họp đều là cùng một biên bản.",
+      "calendar": "Lịch họp",
+      "create": "+ Cuộc họp mới",
+      "filterLabel": "Lọc ghi chú",
+      "filter": {
+        "all": "Tất cả",
+        "withNotes": "Đã có biên bản",
+        "missing": "Chưa có biên bản"
+      },
+      "search": "Tìm trong ghi chú…",
+      "empty": "Dự án chưa có cuộc họp nào đã diễn ra.",
+      "noMatch": "Không có ghi chú nào khớp.",
+      "missingBadge": "Chưa có biên bản",
+      "actionItems": "{count} việc cần làm",
+      "onCalendar": "Xem trên lịch",
+      "allOfProject": "Tất cả ghi chú họp của {project}"
+    },
     "online": "Trực tuyến",
     "weekly": "Hàng tuần",
     "status": {

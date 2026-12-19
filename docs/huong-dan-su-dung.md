@@ -494,6 +494,11 @@ Mục **Lịch họp** ở thanh bên liệt kê các cuộc họp theo từng n
 - **Trả lời lời mời:** người được mời bấm **Tham gia** hoặc **Không tham gia** trên trang cuộc họp. Danh sách có nhãn **Cần trả lời** cho cuộc họp bạn chưa trả lời. Người tổ chức thấy ai tham gia, ai từ chối, ai chưa trả lời.
 - **Nội dung và biên bản:** gõ thẳng vào ô **Nội dung họp** và **Biên bản họp**. Nội dung **tự lưu** khi bạn ngừng gõ hoặc bấm ra ngoài, kèm chữ "✓ Đã lưu".
 - **Việc cần làm sau họp:** với cuộc họp của một dự án, gõ vào ô **Thêm việc cần làm…** rồi Enter. Mỗi dòng thành một công việc trong dự án đó, gắn với cuộc họp và hiện ngay dưới biên bản (trạng thái, người phụ trách, hạn). Cuộc họp chung của tổ chức không tạo việc cần làm được.
+- **Ghi chú họp của dự án:** trong dự án, tab **Lịch trình › Ghi chú họp** gom biên bản của mọi cuộc họp **đã diễn ra** (không tính cuộc họp đã huỷ), mới nhất lên đầu. Đây là cùng một biên bản với ô **Biên bản họp** trong cuộc họp: ghi ở đâu cũng được, nội dung tự lưu.
+  - Lọc **Tất cả / Đã có biên bản / Chưa có biên bản** để biết buổi nào còn thiếu ghi chép; ô **Tìm trong ghi chú** tìm theo tiêu đề, nội dung và biên bản, gõ không dấu cũng được.
+  - Mỗi mục có ngày giờ, người tham dự, số việc cần làm sau họp; bấm tiêu đề để mở cuộc họp, bấm **Xem trên lịch** để mở lịch họp của dự án đúng tuần đó.
+  - Từ tab **Cuộc họp** có nút **📝 Ghi chú họp**; từ trang một cuộc họp của dự án có link **Tất cả ghi chú họp của …** ngay dưới biên bản. Nút **+ Cuộc họp mới** tạo cuộc họp của dự án (chọn ngày đã qua nếu muốn ghi lại một buổi họp đã diễn ra).
+  - Ai sửa được cuộc họp thì sửa được biên bản ở đây; người khác chỉ xem.
 - **Kết thúc / huỷ:** **✓ Đã họp xong** đánh dấu cuộc họp đã diễn ra; **Huỷ họp** giữ lại cuộc họp với trạng thái *Đã huỷ* và báo cho người được mời; **Mở lại** đưa về trạng thái đã lên lịch.
 - **Xoá:** chỉ người tổ chức hoặc quản lý (Chủ sở hữu, Quản trị viên, PM) mới xoá được. Với họp định kỳ, chọn xoá **chỉ buổi này**, **buổi này và các buổi sau** hoặc **tất cả các buổi trong chuỗi**. Không hoàn tác được. Các việc cần làm đã tạo vẫn giữ nguyên trong dự án.
 - **Đưa vào lịch cá nhân:** **Tải file lịch (.ics)** để mở bằng Outlook, Lịch Apple hay Google Calendar; hoặc bấm **Thêm vào Google Calendar** để mở sẵn form tạo sự kiện. **Vào họp** mở link họp trực tuyến.

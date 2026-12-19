@@ -229,6 +229,14 @@ function MeetingView({ orgSlug, m }: { orgSlug: string; m: MeetingDetailDto }) {
             mutation={minutesSave}
             onSave={(v) => minutesSave.mutate({ minutes: v || null }, { onError })}
           />
+          {m.project && (
+            <Link
+              href={`/${orgSlug}/projects/${m.project.key}/meeting-notes`}
+              className="-mt-2 self-end text-xs text-action-primary hover:underline print:hidden"
+            >
+              {t('notes.allOfProject', { project: m.project.key })} →
+            </Link>
+          )}
 
           <Card className="p-4 sm:p-6">
             <h2 className="text-sm font-semibold text-ink-primary">
@@ -365,7 +373,8 @@ function InfoLine({ icon, label, children }: { icon: string; label: string; chil
  * Agenda / minutes: plain text that saves itself — a pause in typing or leaving the box sends it.
  * While someone types, a refetch never overwrites their draft.
  */
-function NotesCard({
+export function NotesCard({
+  id: idProp,
   title,
   value,
   canEdit,
@@ -376,6 +385,8 @@ function NotesCard({
   mutation,
   onSave,
 }: {
+  /** Needed when several cards with the same title share a page. */
+  id?: string;
   title: string;
   value: string | null;
   canEdit: boolean;
@@ -432,7 +443,7 @@ function NotesCard({
     onSave(v);
   };
 
-  const id = `notes-${title.replace(/\s+/g, '-').toLowerCase()}`;
+  const id = idProp ?? `notes-${title.replace(/\s+/g, '-').toLowerCase()}`;
   return (
     <Card className="p-4 sm:p-6">
       <div className="flex items-center justify-between gap-2">

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMeetings } from '@pmtool/api-client';
 import type { ListMeetingsQuery, MeetingDto } from '@pmtool/shared-types';
 import { Button, Card, cn } from '@pmtool/ui';
-import { usePathname, useRouter } from '../../i18n/navigation';
+import { Link, usePathname, useRouter } from '../../i18n/navigation';
 import { usePermissions } from '../projects/use-permissions';
 import { MeetingFormModal } from './meeting-form-modal';
 import { MeetingRow } from './meeting-row';
@@ -31,6 +31,7 @@ function isView(v: string | null): v is View {
 export function MeetingList({ orgSlug, projectKey }: { orgSlug: string; projectKey?: string }) {
   const t = useTranslations('meetings.list');
   const tCal = useTranslations('meetings.calendar');
+  const tNotes = useTranslations('meetings.notes');
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -161,7 +162,17 @@ export function MeetingList({ orgSlug, projectKey }: { orgSlug: string; projectK
           <h1 className="text-lg font-semibold text-ink-primary">{t('title')}</h1>
           <p className="text-sm text-ink-secondary">{projectKey ? t('subtitleProject') : t('subtitle')}</p>
         </div>
-        {canEdit && <Button onClick={() => setCreateAt(null)}>{t('create')}</Button>}
+        <div className="flex flex-wrap gap-2">
+          {projectKey && (
+            <Link
+              href={`/${orgSlug}/projects/${projectKey}/meeting-notes`}
+              className="inline-flex h-9 items-center rounded-md border border-line px-3 text-sm text-ink-primary hover:bg-surface-subtle"
+            >
+              📝 {tNotes('title')}
+            </Link>
+          )}
+          {canEdit && <Button onClick={() => setCreateAt(null)}>{t('create')}</Button>}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

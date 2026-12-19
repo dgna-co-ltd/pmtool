@@ -290,7 +290,8 @@
       "wbs": "WBS",
       "viewerNotice": "You have view-only access to this project. Ask a PM or admin if you need to edit.",
       "sprints": "Sprints",
-      "meetings": "Meetings"
+      "meetings": "Meetings",
+      "meetingNotes": "Meeting notes"
     },
     "settings": {
       "title": "Project settings",
@@ -2057,6 +2058,25 @@
     }
   },
   "meetings": {
+    "notes": {
+      "title": "Meeting notes",
+      "subtitle": "Minutes of the project's meetings that have taken place, newest first. Writing here or in the meeting edits the same minutes.",
+      "calendar": "Calendar",
+      "create": "+ New meeting",
+      "filterLabel": "Filter notes",
+      "filter": {
+        "all": "All",
+        "withNotes": "With minutes",
+        "missing": "No minutes yet"
+      },
+      "search": "Search notes…",
+      "empty": "This project has no meetings that have taken place yet.",
+      "noMatch": "No notes match.",
+      "missingBadge": "No minutes yet",
+      "actionItems": "{count, plural, =1 {# action item} other {# action items}}",
+      "onCalendar": "On the calendar",
+      "allOfProject": "All meeting notes of {project}"
+    },
     "online": "Online",
     "weekly": "Weekly",
     "status": {
