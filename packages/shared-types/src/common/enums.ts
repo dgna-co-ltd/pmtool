@@ -103,6 +103,16 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const TASK_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
+export const EXPENSE_CATEGORIES = [
+  'LABOR',
+  'EQUIPMENT',
+  'OUTSOURCING',
+  'SOFTWARE',
+  'TRAVEL',
+  'OTHER',
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
 export const DEPENDENCY_TYPES = [
   'FINISH_TO_START',
   'START_TO_START',

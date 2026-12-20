@@ -218,22 +218,25 @@ export class MembershipsService {
   async updateRole(
     organizationId: string,
     membershipId: string,
-    role: OrgRole,
+    role: OrgRole | undefined,
     actorRole: OrgRole,
+    financeAccess?: boolean,
   ): Promise<Membership> {
     const target = await this.getMembershipOrThrow(
       organizationId,
       membershipId,
     );
-    if (role === 'OWNER' || target.role === 'OWNER') {
-      this.assertMayGrantOwner(actorRole);
-    }
-    if (target.role === 'OWNER' && role !== 'OWNER') {
-      await this.assertNotLastOwner(organizationId, membershipId);
+    if (role !== undefined) {
+      if (role === 'OWNER' || target.role === 'OWNER') {
+        this.assertMayGrantOwner(actorRole);
+      }
+      if (target.role === 'OWNER' && role !== 'OWNER') {
+        await this.assertNotLastOwner(organizationId, membershipId);
+      }
     }
     return this.prisma.db.membership.update({
       where: { id: membershipId },
-      data: { role },
+      data: { role, financeAccess },
     });
   }
 

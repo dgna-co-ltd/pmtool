@@ -39,6 +39,7 @@ import { ArtifactsModule } from './modules/artifacts/artifacts.module';
 import { HealthModule } from './modules/health/health.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { MeetingsModule } from './modules/meetings/meetings.module';
+import { FinanceModule } from './modules/finance/finance.module';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -60,6 +61,7 @@ import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor
     BoardsModule,
     RisksModule,
     MeetingsModule,
+    FinanceModule,
     DashboardModule,
     ActivityModule,
     GamificationModule,

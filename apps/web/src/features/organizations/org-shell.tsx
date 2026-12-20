@@ -10,6 +10,7 @@ import { LocaleSwitcherWidget } from '../shell/locale-switcher-widget';
 import { UserMenu } from '../shell/user-menu';
 import { Link, useRouter, usePathname } from '../../i18n/navigation';
 import { usePermissions } from '../projects/use-permissions';
+import { useFinanceAccess } from '../finance/finance-utils';
 import { NotificationBell } from '../shell/notification-bell';
 import { CommandPalette } from '../command-palette/command-palette';
 
@@ -186,6 +187,24 @@ function LeaderboardIcon() {
   );
 }
 
+function FinanceIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="2" y="6" width="20" height="13" rx="2" />
+      <circle cx="12" cy="12.5" r="2.5" />
+      <path d="M6 9.5v.01M18 15.5v.01" />
+    </svg>
+  );
+}
+
 function AuditIcon() {
   return (
     <svg
@@ -244,6 +263,7 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
   const pathname = usePathname();
   const org = useOrganization(orgSlug);
   const { role, canSponsor } = usePermissions(orgSlug);
+  const financeAllowed = useFinanceAccess(orgSlug);
   const tNav = useTranslations('nav');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -299,6 +319,8 @@ function OrgGate({ orgSlug, children }: { orgSlug: string; children: React.React
     { href: `/${orgSlug}/projects`, label: tNav('projects'), icon: <ProjectsIcon /> },
     { href: `/${orgSlug}/products`, label: tNav('products'), icon: <ProductsIcon /> },
     { href: `/${orgSlug}/people`, label: tNav('people'), icon: <PeopleIcon /> },
+    // Spending is for owners, admins and members granted finance access.
+    ...(financeAllowed ? [{ href: `/${orgSlug}/finance`, label: tNav('finance'), icon: <FinanceIcon /> }] : []),
     { href: `/${orgSlug}/leaderboard`, label: tNav('leaderboard'), icon: <LeaderboardIcon /> },
     // The organization-wide audit trail is for owners and admins.
     ...(role !== undefined && canSponsor

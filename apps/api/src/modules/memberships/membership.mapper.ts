@@ -23,6 +23,7 @@ export function toMembershipDto(membership: MembershipWithUser): MembershipDto {
     organizationId: membership.organizationId,
     userId: membership.userId,
     role: membership.role,
+    financeAccess: membership.financeAccess,
     user: membership.user
       ? {
           id: membership.user.id,

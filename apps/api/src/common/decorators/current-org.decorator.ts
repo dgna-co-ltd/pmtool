@@ -5,6 +5,8 @@ export interface CurrentOrgContext {
   organization: Organization;
   membershipId: string;
   role: OrgRole;
+  /** Membership.financeAccess as stored; use hasFinanceAccess() to include owners and admins. */
+  financeAccess: boolean;
 }
 
 export const CurrentOrg = createParamDecorator(

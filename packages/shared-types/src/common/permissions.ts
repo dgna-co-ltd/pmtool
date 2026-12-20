@@ -26,3 +26,14 @@ export function permissionsFor(role: OrgRole | undefined): Permissions {
     canSponsor: SPONSOR_ROLES.includes(role),
   };
 }
+
+/**
+ * Project finances are for the organization's owners and admins, plus anyone they grant finance access to.
+ * Decided by the organization role alone — a project-level role override neither grants nor removes it.
+ */
+export function hasFinanceAccess(
+  orgRole: OrgRole | undefined,
+  financeAccess: boolean | undefined,
+): boolean {
+  return orgRole === 'OWNER' || orgRole === 'ADMIN' || financeAccess === true;
+}

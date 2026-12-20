@@ -243,7 +243,8 @@
     "products": "Products",
     "people": "People",
     "meetings": "Meetings",
-    "programs": "Programs"
+    "programs": "Programs",
+    "finance": "Finances"
   },
   "projects": {
     "list": {
@@ -291,7 +292,8 @@
       "viewerNotice": "You have view-only access to this project. Ask a PM or admin if you need to edit.",
       "sprints": "Sprints",
       "meetings": "Meetings",
-      "meetingNotes": "Meeting notes"
+      "meetingNotes": "Meeting notes",
+      "finance": "Finances"
     },
     "settings": {
       "title": "Project settings",
@@ -1130,7 +1132,11 @@
         "remove": "Remove",
         "removeConfirm": "Remove this member from the organization?",
         "empty": "No members yet.",
-        "actionError": "Something went wrong, please try again"
+        "actionError": "Something went wrong, please try again",
+        "columnFinance": "Finances",
+        "financeAlways": "Owners and admins always see finances",
+        "financeAlwaysShort": "Always",
+        "financeHint": "Allow seeing and recording project spending"
       },
       "invites": {
         "title": "Invite a member",
@@ -2302,6 +2308,91 @@
       "field": "Program",
       "none": "— Not in a program —",
       "ungrouped": "Not in a program"
+    }
+  },
+  "finance": {
+    "total": "Total spent",
+    "thisMonth": "Spent this month",
+    "count": "Expenses",
+    "byCategory": "By category",
+    "byMonth": "Last 12 months",
+    "noData": "No figures yet.",
+    "exportCsv": "Export CSV",
+    "filterCategory": "Filter by category",
+    "allCategories": "All categories",
+    "search": "Search description, vendor, reference…",
+    "filteredTotal": "{count} expenses · total",
+    "empty": "No expenses recorded for this project yet.",
+    "noMatch": "No expenses match the filter.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the expense \"{description}\"? This cannot be undone.",
+    "deleted": "Expense deleted",
+    "referenceShort": "Ref",
+    "col": {
+      "date": "Date",
+      "category": "Category",
+      "description": "Description",
+      "amount": "Amount",
+      "recordedBy": "Recorded by"
+    },
+    "csv": {
+      "spentOn": "Date",
+      "category": "Category",
+      "description": "Description",
+      "amount": "Amount (VND)",
+      "vendor": "Vendor",
+      "reference": "Reference",
+      "note": "Note"
+    },
+    "category": {
+      "LABOR": "Labor",
+      "EQUIPMENT": "Equipment",
+      "OUTSOURCING": "Outsourcing",
+      "SOFTWARE": "Software & services",
+      "TRAVEL": "Travel",
+      "OTHER": "Other"
+    },
+    "noAccess": {
+      "title": "You don't have access to finances",
+      "body": "Finances are only for owners, admins and people granted finance access. Ask an organization admin if you need it."
+    },
+    "project": {
+      "title": "Project finances",
+      "subtitle": "Actual spending on this project (VND). Only owners, admins and people with finance access can see this page.",
+      "create": "+ Record expense"
+    },
+    "overview": {
+      "title": "Finances",
+      "subtitle": "Actual spending across the organization's projects (VND).",
+      "projectCount": "{count} projects with spending",
+      "byProject": "By project",
+      "empty": "No project has recorded spending yet.",
+      "colProject": "Project",
+      "colStatus": "Status",
+      "colLast": "Last expense",
+      "colShare": "Share"
+    },
+    "form": {
+      "createTitle": "Record expense",
+      "editTitle": "Edit expense",
+      "spentOn": "Date",
+      "category": "Category",
+      "description": "Description",
+      "descriptionPlaceholder": "e.g. December server rental",
+      "amount": "Amount (VND)",
+      "amountHint": "Whole number, e.g. 1,500,000",
+      "vendor": "Vendor",
+      "reference": "Invoice / voucher no.",
+      "referencePlaceholder": "e.g. INV-0012",
+      "note": "Note",
+      "descriptionRequired": "Please enter a description",
+      "amountRequired": "Please enter an amount above 0",
+      "amountTooLarge": "Amount too large (at most 999 billion per expense)",
+      "error": "Something went wrong, please try again",
+      "cancel": "Cancel",
+      "submit": "Record expense",
+      "save": "Save"
     }
   }
 }

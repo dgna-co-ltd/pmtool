@@ -37,6 +37,8 @@ export const membershipSchema = z.object({
   organizationId: z.string(),
   userId: z.string(),
   role: z.enum(ORG_ROLES),
+  /** Granted finance access; owners and admins have it regardless (see hasFinanceAccess). */
+  financeAccess: z.boolean(),
   user: z
     .object({
       id: z.string(),
@@ -64,9 +66,14 @@ export const acceptInviteSchema = z.object({
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
 
 /** OWNER is grantable, but only by an Owner (enforced in MembershipsService). */
-export const updateMembershipRoleSchema = z.object({
-  role: z.enum(ORG_ROLES),
-});
+export const updateMembershipRoleSchema = z
+  .object({
+    role: z.enum(ORG_ROLES).optional(),
+    financeAccess: z.boolean().optional(),
+  })
+  .refine((v) => v.role !== undefined || v.financeAccess !== undefined, {
+    message: 'Cần đổi vai trò hoặc quyền tài chính',
+  });
 export type UpdateMembershipRoleInput = z.infer<typeof updateMembershipRoleSchema>;
 
 export const createJoinRequestSchema = z.object({

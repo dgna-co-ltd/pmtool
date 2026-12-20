@@ -29,3 +29,4 @@ export * from './hooks/reports';
 export * from './hooks/history';
 export * from './hooks/hr';
 export * from './hooks/meetings';
+export * from './hooks/finance';

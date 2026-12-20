@@ -1,0 +1,69 @@
+import { z } from 'zod';
+import { EXPENSE_CATEGORIES, PROJECT_STATUSES } from '../common/enums';
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
+/** Whole dong. Capped well below Number.MAX_SAFE_INTEGER so totals stay exact in JSON. */
+const amount = z
+  .number()
+  .int('Số tiền phải là số nguyên')
+  .positive('Số tiền phải lớn hơn 0')
+  .max(999_999_999_999);
+
+export const createExpenseSchema = z.object({
+  spentOn: isoDate,
+  category: z.enum(EXPENSE_CATEGORIES),
+  description: z.string().trim().min(1).max(300),
+  amount,
+  vendor: z.string().trim().max(200).optional(),
+  reference: z.string().trim().max(100).optional(),
+  note: z.string().max(2000).optional(),
+});
+export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
+
+export const updateExpenseSchema = z.object({
+  spentOn: isoDate.optional(),
+  category: z.enum(EXPENSE_CATEGORIES).optional(),
+  description: z.string().trim().min(1).max(300).optional(),
+  amount: amount.optional(),
+  vendor: z.string().trim().max(200).nullable().optional(),
+  reference: z.string().trim().max(100).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
+});
+export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
+
+export const expenseSchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  spentOn: isoDate,
+  category: z.enum(EXPENSE_CATEGORIES),
+  description: z.string(),
+  amount: z.number(),
+  vendor: z.string().nullable(),
+  reference: z.string().nullable(),
+  note: z.string().nullable(),
+  createdById: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ExpenseDto = z.infer<typeof expenseSchema>;
+
+/** Organization-wide spending, one row per project the viewer can see that has at least one expense. */
+export const financeOverviewSchema = z.object({
+  total: z.number(),
+  count: z.number(),
+  byCategory: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), total: z.number() })),
+  /** Last 12 calendar months including the current one, oldest first; months without spending are 0. */
+  byMonth: z.array(z.object({ month: z.string(), total: z.number() })),
+  projects: z.array(
+    z.object({
+      projectId: z.string(),
+      key: z.string(),
+      name: z.string(),
+      status: z.enum(PROJECT_STATUSES),
+      total: z.number(),
+      count: z.number(),
+      lastSpentOn: isoDate.nullable(),
+    }),
+  ),
+});
+export type FinanceOverviewDto = z.infer<typeof financeOverviewSchema>;

@@ -49,6 +49,7 @@ export class OrgMembershipGuard implements CanActivate {
       organization,
       membershipId: membership.id,
       role: membership.role,
+      financeAccess: membership.financeAccess,
     };
 
     const ctx = getRequestContext();

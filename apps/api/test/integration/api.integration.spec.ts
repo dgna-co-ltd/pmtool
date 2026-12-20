@@ -6330,3 +6330,254 @@ describe('HR: personal and identity information', () => {
     expect(kept.fullName).toBe('Alice Member');
   });
 });
+
+describe('Project finance', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('only owners, admins and members granted finance access see or record expenses, and amounts stay out of the activity feed', async () => {
+    const owner = await registerUser('Finance Owner');
+    const org = await createOrg(owner.accessToken, 'Finance Org');
+    const admin = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'ADMIN',
+      'Finance Admin',
+    );
+    const pm = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'PM',
+      'Finance PM',
+    );
+    const viewer = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'VIEWER',
+      'Finance Accountant',
+    );
+    await createProject(owner.accessToken, org.slug, 'FIN');
+    const expenses = `${API_PREFIX}/organizations/${org.slug}/projects/FIN/expenses`;
+    const overview = `${API_PREFIX}/organizations/${org.slug}/finance/overview`;
+
+    // A PM without the grant is refused everywhere, even reading.
+    await http().get(expenses).set(asUser(pm)).expect(403);
+    await http()
+      .post(expenses)
+      .set(asUser(pm))
+      .send({
+        spentOn: '2026-12-01',
+        category: 'OTHER',
+        description: 'x',
+        amount: 1,
+      })
+      .expect(403);
+    await http().get(overview).set(asUser(pm)).expect(403);
+
+    // Billions of dong fit (more than a 32-bit integer holds).
+    const big = await http()
+      .post(expenses)
+      .set(asUser(owner))
+      .send({
+        spentOn: '2026-11-15',
+        category: 'OUTSOURCING',
+        description: 'Thuê đội phát triển',
+        amount: 3_500_000_000,
+        vendor: 'Công ty ABC',
+        reference: 'HD-0012',
+      })
+      .expect(201);
+    expect(big.body.data).toMatchObject({
+      spentOn: '2026-11-15',
+      amount: 3_500_000_000,
+      vendor: 'Công ty ABC',
+    });
+    await http()
+      .post(expenses)
+      .set(asUser(admin))
+      .send({
+        spentOn: '2026-12-02',
+        category: 'SOFTWARE',
+        description: 'License',
+        amount: 12_500_000,
+      })
+      .expect(201);
+    // Fractions and non-positive amounts are rejected.
+    for (const amount of [0, -5, 10.5])
+      await http()
+        .post(expenses)
+        .set(asUser(owner))
+        .send({
+          spentOn: '2026-12-02',
+          category: 'OTHER',
+          description: 'bad',
+          amount,
+        })
+        .expect(400);
+
+    // Granting finance access to a Viewer lets them read and record.
+    const members = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/members`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data as { id: string; userId: string; financeAccess: boolean }[];
+    const viewerId = await getUserId(viewer.email);
+    const viewerMembership = members.find((m) => m.userId === viewerId)!;
+    expect(viewerMembership.financeAccess).toBe(false);
+    await http().get(expenses).set(asUser(viewer)).expect(403);
+    // Only owners/admins may grant it.
+    await http()
+      .patch(
+        `${API_PREFIX}/organizations/${org.slug}/members/${viewerMembership.id}`,
+      )
+      .set(asUser(pm))
+      .send({ financeAccess: true })
+      .expect(403);
+    const granted = await http()
+      .patch(
+        `${API_PREFIX}/organizations/${org.slug}/members/${viewerMembership.id}`,
+      )
+      .set(asUser(admin))
+      .send({ financeAccess: true })
+      .expect(200);
+    expect(granted.body.data).toMatchObject({
+      role: 'VIEWER',
+      financeAccess: true,
+    });
+
+    const list = await http().get(expenses).set(asUser(viewer)).expect(200);
+    expect(
+      (list.body.data as { description: string }[]).map((e) => e.description),
+    ).toEqual(['License', 'Thuê đội phát triển']);
+    const edited = await http()
+      .patch(`${expenses}/${big.body.data.id}`)
+      .set(asUser(viewer))
+      .send({ amount: 3_000_000_000, vendor: '' })
+      .expect(200);
+    expect(edited.body.data).toMatchObject({
+      amount: 3_000_000_000,
+      vendor: null,
+      reference: 'HD-0012',
+    });
+
+    const sum = (await http().get(overview).set(asUser(viewer)).expect(200))
+      .body.data;
+    expect(sum.total).toBe(3_012_500_000);
+    expect(sum.count).toBe(2);
+    expect(sum.projects).toEqual([
+      expect.objectContaining({
+        key: 'FIN',
+        total: 3_012_500_000,
+        count: 2,
+        lastSpentOn: '2026-12-02',
+      }),
+    ]);
+    expect(sum.byCategory).toEqual([
+      { category: 'OUTSOURCING', total: 3_000_000_000 },
+      { category: 'SOFTWARE', total: 12_500_000 },
+    ]);
+    expect(sum.byMonth).toHaveLength(12);
+
+    // Revoking the grant shuts the door again.
+    await http()
+      .patch(
+        `${API_PREFIX}/organizations/${org.slug}/members/${viewerMembership.id}`,
+      )
+      .set(asUser(owner))
+      .send({ financeAccess: false })
+      .expect(200);
+    await http().get(expenses).set(asUser(viewer)).expect(403);
+
+    // An expense of one project cannot be reached through another.
+    await createProject(owner.accessToken, org.slug, 'OTH');
+    await http()
+      .delete(
+        `${API_PREFIX}/organizations/${org.slug}/projects/OTH/expenses/${big.body.data.id}`,
+      )
+      .set(asUser(owner))
+      .expect(404);
+    await http()
+      .delete(`${expenses}/${big.body.data.id}`)
+      .set(asUser(owner))
+      .expect(200);
+
+    const feed = await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/activity`)
+      .set(asUser(pm))
+      .expect(200);
+    expect(JSON.stringify(feed.body)).not.toMatch(/License|Thuê đội|Expense/);
+  });
+
+  it("keeps another organization's expenses and private projects out of reach", async () => {
+    const owner = await registerUser('Finance Owner A');
+    const org = await createOrg(owner.accessToken, 'Finance A');
+    const other = await registerUser('Finance Owner B');
+    const orgB = await createOrg(other.accessToken, 'Finance B');
+    await createProject(owner.accessToken, org.slug, 'PUB');
+    await http()
+      .post(`${API_PREFIX}/organizations/${org.slug}/projects`)
+      .set(asUser(owner))
+      .send({ key: 'SEC', name: 'Secret', isPrivate: true })
+      .expect(201);
+    for (const key of ['PUB', 'SEC'])
+      await http()
+        .post(
+          `${API_PREFIX}/organizations/${org.slug}/projects/${key}/expenses`,
+        )
+        .set(asUser(owner))
+        .send({
+          spentOn: '2026-12-01',
+          category: 'LABOR',
+          description: key,
+          amount: 1_000_000,
+        })
+        .expect(201);
+
+    await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/projects/PUB/expenses`)
+      .set(asUser(other))
+      .expect(403);
+    const empty = await http()
+      .get(`${API_PREFIX}/organizations/${orgB.slug}/finance/overview`)
+      .set(asUser(other))
+      .expect(200);
+    expect(empty.body.data).toMatchObject({ total: 0, count: 0, projects: [] });
+
+    // A granted member who is not on the private project sees neither it nor its spending.
+    const accountant = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Accountant',
+    );
+    const accountantId = await getUserId(accountant.email);
+    const membership = (
+      (
+        await http()
+          .get(`${API_PREFIX}/organizations/${org.slug}/members`)
+          .set(asUser(owner))
+          .expect(200)
+      ).body.data as { id: string; userId: string }[]
+    ).find((m) => m.userId === accountantId)!;
+    await http()
+      .patch(`${API_PREFIX}/organizations/${org.slug}/members/${membership.id}`)
+      .set(asUser(owner))
+      .send({ financeAccess: true })
+      .expect(200);
+    const seen = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/finance/overview`)
+        .set(asUser(accountant))
+        .expect(200)
+    ).body.data;
+    expect(seen.total).toBe(1_000_000);
+    expect(seen.projects.map((p: { key: string }) => p.key)).toEqual(['PUB']);
+    await http()
+      .get(`${API_PREFIX}/organizations/${org.slug}/projects/SEC/expenses`)
+      .set(asUser(accountant))
+      .expect(404);
+  });
+});

@@ -1,3 +1,4 @@
+import { toExpenseDto } from '../finance/finance.mapper';
 import {
   ConflictException,
   ForbiddenException,
@@ -176,6 +177,7 @@ export class PrivacyService {
       departments,
       employees,
       meetings,
+      expenses,
       activity,
     ] = await Promise.all([
       db.organization.findUniqueOrThrow({ where: { id: organizationId } }),
@@ -226,6 +228,7 @@ export class PrivacyService {
           },
         },
       }),
+      db.projectExpense.findMany({ where, orderBy: { spentOn: 'asc' } }),
       db.activityLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -286,6 +289,7 @@ export class PrivacyService {
           response: a.response,
         })),
       })),
+      expenses: expenses.map(toExpenseDto),
       activity,
     };
   }

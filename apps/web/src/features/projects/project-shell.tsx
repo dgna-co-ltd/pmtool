@@ -6,6 +6,7 @@ import { Badge } from '@pmtool/ui';
 import { Link, usePathname } from '../../i18n/navigation';
 import { BackHomeLinksWidget } from '../shell/back-home-links-widget';
 import { usePermissions } from './use-permissions';
+import { useFinanceAccess } from '../finance/finance-utils';
 
 const STATUS_VARIANT = {
   PLANNING: 'neutral',
@@ -29,6 +30,7 @@ export function ProjectShell({
   const tTabs = useTranslations('projects.tabs');
   const pathname = usePathname();
   const { role } = usePermissions(orgSlug, projectKey);
+  const financeAllowed = useFinanceAccess(orgSlug);
 
   const tGroups = useTranslations('projects.groups');
   const tFocus = useTranslations('projects.focus');
@@ -84,6 +86,10 @@ export function ProjectShell({
         { href: `${base}/history`, label: tGroups('history') },
       ],
     },
+    // Only for owners, admins and members granted finance access.
+    ...(financeAllowed
+      ? [{ key: 'finance', label: tTabs('finance'), items: [{ href: `${base}/finance`, label: tTabs('finance') }] }]
+      : []),
     {
       key: 'settings',
       label: tTabs('settings'),

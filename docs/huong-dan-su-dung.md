@@ -523,3 +523,19 @@ Mục **Lịch họp** ở thanh bên liệt kê các cuộc họp theo từng n
 - **Ai làm được gì:** mọi thành viên đều xem được chương trình. Chủ sở hữu, Quản trị viên và PM tạo, sửa, xoá chương trình và thêm/bỏ dự án. **Người quản lý chương trình** (dù là Thành viên) sửa được chương trình và thêm/bỏ dự án, nhưng không xoá được chương trình. Đổi chương trình ở Cài đặt dự án cần quyền sửa dự án đó.
 - **Dự án riêng tư** chỉ được tính và hiện trong chương trình với người xem được dự án đó (xem [mục 26](#26-dự-án-riêng-tư)); người khác thấy con số tổng hợp không gồm dự án ấy. Chỉ thêm được vào chương trình những dự án mình xem được.
 - **Chưa có:** ngân sách/chi phí cấp chương trình, phụ thuộc giữa các dự án, Gantt gộp ở mức công việc.
+
+## 39. Tài chính dự án (chi phí thực tế)
+
+Ghi nhận **các khoản chi thực tế** của từng dự án (đơn vị **VND**, số nguyên) và xem tổng hợp chi phí toàn tổ chức. Đây là phần **nhạy cảm**: chỉ những người phù hợp mới thấy.
+
+- **Ai thấy:** **Chủ sở hữu** và **Quản trị viên** luôn xem và sửa được. Người khác (PM, Thành viên, Người xem) chỉ thấy khi được **cấp quyền tài chính**. Người được cấp quyền cũng xem và ghi chi phí được, kể cả khi vai trò là Người xem. Người không có quyền sẽ không thấy tab hay mục **Tài chính**, và mở link trực tiếp thì nhận thông báo *Bạn không có quyền xem tài chính*.
+- **Cấp/gỡ quyền:** **Cài đặt tổ chức → Thành viên**, cột **Tài chính**: tick để cấp, bỏ tick để gỡ. Chỉ Chủ sở hữu/Quản trị viên làm được. Dòng của Chủ sở hữu và Quản trị viên hiện *Luôn có* và không bỏ tick được. Mỗi lần cấp/gỡ đều được ghi vào **Nhật ký kiểm toán**.
+- **Quyền theo tổ chức:** quyền tài chính đi theo vai trò trong tổ chức, không theo vai trò riêng ở từng dự án. Riêng **dự án riêng tư** chỉ hiện với người được cấp quyền nếu họ cũng là thành viên của dự án đó.
+- **Trong dự án:** tab **Tài chính** (cạnh **Cài đặt**).
+  - Phía trên là **Tổng chi**, **Chi tháng này**, **Số khoản chi**, biểu đồ **Theo hạng mục** và **12 tháng gần đây**.
+  - **+ Ghi khoản chi** mở form gồm: ngày chi, hạng mục, nội dung, số tiền, nhà cung cấp, số chứng từ/hoá đơn, ghi chú. Hạng mục là một trong: *Nhân sự, Thiết bị, Thuê ngoài, Phần mềm/dịch vụ, Đi lại/công tác, Khác*. Ô số tiền tự thêm dấu chấm phân cách hàng nghìn, và dán *3.500.000* hay *3500000 đ* đều được. Tối đa 999 tỷ cho một khoản.
+  - Bảng các khoản chi xếp mới nhất trước, có nút **Sửa**/**Xoá** từng dòng. Có thể lọc theo hạng mục và tìm theo nội dung, nhà cung cấp hoặc số chứng từ (không cần gõ dấu). Khi đang lọc, bảng hiện tổng của các dòng đang lọc.
+  - **Xuất CSV** tải đúng các dòng đang hiện ra một tệp mở được bằng Excel.
+- **Toàn tổ chức:** mục **Tài chính** ở thanh bên. Trang này có tổng chi, chi tháng này, theo hạng mục, theo 12 tháng, và bảng **Theo dự án** (số khoản, lần chi gần nhất, tổng, tỷ trọng). Bấm tên dự án để mở trang tài chính của dự án đó.
+- **Không lộ ra chỗ khác:** khoản chi **không** xuất hiện trong luồng hoạt động, thông báo hay lịch sử thay đổi của dự án, vì những chỗ đó mọi thành viên đều xem được. **Xuất dữ liệu tổ chức** (chỉ Chủ sở hữu/Quản trị viên) có kèm các khoản chi.
+- **Chưa có:** ngân sách và so sánh với ngân sách, doanh thu/thanh toán, tổng hợp theo chương trình, đính kèm ảnh chứng từ, nhiều loại tiền tệ.

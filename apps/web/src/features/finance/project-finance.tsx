@@ -1,0 +1,230 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useDeleteExpense, useOrganizationMembers, useProjectExpenses } from '@pmtool/api-client';
+import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseDto } from '@pmtool/shared-types';
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  useToast,
+} from '@pmtool/ui';
+import { fold } from '../command-palette/filter';
+import { downloadFile } from '../../lib/download-json';
+import { ExpenseFormModal } from './expense-form-modal';
+import { CategoryBreakdown, MonthlyChart, NoFinanceAccess, StatCard } from './finance-parts';
+import { expensesCsv, formatDay, formatVnd, useFinanceAccess } from './finance-utils';
+
+function monthKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** The actual spending recorded on one project. Only for owners, admins and members granted finance access. */
+export function ProjectFinance({ orgSlug, projectKey }: { orgSlug: string; projectKey: string }) {
+  const allowed = useFinanceAccess(orgSlug);
+  if (allowed === undefined) return null;
+  if (!allowed) return <NoFinanceAccess />;
+  return <ProjectFinanceView orgSlug={orgSlug} projectKey={projectKey} />;
+}
+
+function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectKey: string }) {
+  const t = useTranslations('finance');
+  const tCat = useTranslations('finance.category');
+  const toast = useToast();
+  const { data: expenses, isLoading } = useProjectExpenses(orgSlug, projectKey);
+  const { data: members } = useOrganizationMembers(orgSlug);
+  const remove = useDeleteExpense(orgSlug, projectKey);
+  const [category, setCategory] = useState<ExpenseCategory | ''>('');
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<ExpenseDto | undefined>();
+  const [formOpen, setFormOpen] = useState(false);
+
+  const all = useMemo(() => expenses ?? [], [expenses]);
+  const names = useMemo(() => new Map((members ?? []).map((m) => [m.userId, m.user?.fullName ?? ''])), [members]);
+
+  const thisMonth = monthKey(new Date());
+  const total = all.reduce((s, e) => s + e.amount, 0);
+  const monthTotal = all.filter((e) => e.spentOn.startsWith(thisMonth)).reduce((s, e) => s + e.amount, 0);
+  const byCategory = EXPENSE_CATEGORIES.map((c) => ({
+    category: c,
+    total: all.filter((e) => e.category === c).reduce((s, e) => s + e.amount, 0),
+  }));
+  const byMonth = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const month = monthKey(new Date(now.getFullYear(), now.getMonth() - 11 + i, 1));
+      return { month, total: all.filter((e) => e.spentOn.startsWith(month)).reduce((s, e) => s + e.amount, 0) };
+    });
+  }, [all]);
+
+  const shown = useMemo(() => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    return all.filter((e) => {
+      if (category && e.category !== category) return false;
+      const text = fold(`${e.description} ${e.vendor ?? ''} ${e.reference ?? ''} ${e.note ?? ''}`);
+      return words.every((w) => text.includes(w));
+    });
+  }, [all, category, query]);
+  const shownTotal = shown.reduce((s, e) => s + e.amount, 0);
+  const filtered = Boolean(category || query.trim());
+
+  const openCreate = () => {
+    setEditing(undefined);
+    setFormOpen(true);
+  };
+  const exportCsv = () => {
+    const csv = expensesCsv(
+      shown,
+      ['spentOn', 'category', 'description', 'amount', 'vendor', 'reference', 'note'].map((h) => t(`csv.${h}`)),
+      (c) => tCat(c),
+    );
+    downloadFile(`chi-phi-${projectKey}-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold text-ink-primary">{t('project.title')}</h1>
+          <p className="text-sm text-ink-secondary">{t('project.subtitle')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={exportCsv} disabled={shown.length === 0}>
+            {t('exportCsv')}
+          </Button>
+          <Button onClick={openCreate}>{t('project.create')}</Button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label={t('total')} amount={total} />
+        <StatCard label={t('thisMonth')} amount={monthTotal} />
+        <StatCard label={t('count')} amount={String(all.length)} />
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <CategoryBreakdown rows={byCategory} />
+        <MonthlyChart rows={byMonth} />
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <Select
+          aria-label={t('filterCategory')}
+          value={category}
+          onChange={(e) => setCategory(e.target.value as ExpenseCategory | '')}
+          className="w-48"
+        >
+          <option value="">{t('allCategories')}</option>
+          {EXPENSE_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {tCat(c)}
+            </option>
+          ))}
+        </Select>
+        <Input
+          type="search"
+          aria-label={t('search')}
+          placeholder={t('search')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full sm:w-64"
+        />
+        {filtered && (
+          <span className="text-sm text-ink-secondary sm:ml-auto">
+            {t('filteredTotal', { count: shown.length })}{' '}
+            <strong className="tabular-nums text-ink-primary">{formatVnd(shownTotal)}</strong>
+          </span>
+        )}
+      </div>
+
+      <Card className="mt-3 p-0">
+        {isLoading ? null : shown.length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-secondary">{all.length === 0 ? t('empty') : t('noMatch')}</p>
+        ) : (
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>{t('col.date')}</TableHeaderCell>
+                <TableHeaderCell>{t('col.category')}</TableHeaderCell>
+                <TableHeaderCell>{t('col.description')}</TableHeaderCell>
+                <TableHeaderCell className="text-right">{t('col.amount')}</TableHeaderCell>
+                <TableHeaderCell>{t('col.recordedBy')}</TableHeaderCell>
+                <TableHeaderCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {shown.map((e) => (
+                <TableRow key={e.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">{formatDay(e.spentOn)}</TableCell>
+                  <TableCell>
+                    <Badge variant="neutral">{tCat(e.category)}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="font-medium text-ink-primary">{e.description}</span>
+                    {(e.vendor || e.reference) && (
+                      <span className="block text-xs text-ink-muted">
+                        {[e.vendor, e.reference && `${t('referenceShort')} ${e.reference}`].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                    {e.note && <span className="block whitespace-pre-line text-xs text-ink-secondary">{e.note}</span>}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
+                    {formatVnd(e.amount)}
+                  </TableCell>
+                  <TableCell className="text-sm text-ink-secondary">{names.get(e.createdById) || '—'}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${t('edit')}: ${e.description}`}
+                        onClick={() => {
+                          setEditing(e);
+                          setFormOpen(true);
+                        }}
+                      >
+                        {t('edit')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${t('delete')}: ${e.description}`}
+                        disabled={remove.isPending}
+                        onClick={() => {
+                          if (!window.confirm(t('deleteConfirm', { description: e.description }))) return;
+                          remove.mutate(e.id, {
+                            onSuccess: () => toast.success(t('deleted')),
+                            onError: () => toast.error(t('form.error')),
+                          });
+                        }}
+                      >
+                        {t('delete')}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+
+      <ExpenseFormModal
+        orgSlug={orgSlug}
+        projectKey={projectKey}
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        expense={editing}
+      />
+    </div>
+  );
+}

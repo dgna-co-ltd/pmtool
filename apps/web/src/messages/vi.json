@@ -243,7 +243,8 @@
     "products": "Sản phẩm/Dịch vụ",
     "people": "Nhân sự",
     "meetings": "Lịch họp",
-    "programs": "Chương trình"
+    "programs": "Chương trình",
+    "finance": "Tài chính"
   },
   "projects": {
     "list": {
@@ -291,7 +292,8 @@
       "viewerNotice": "Bạn chỉ có quyền xem trong dự án này. Liên hệ PM hoặc quản trị viên nếu cần chỉnh sửa.",
       "sprints": "Sprint",
       "meetings": "Cuộc họp",
-      "meetingNotes": "Ghi chú họp"
+      "meetingNotes": "Ghi chú họp",
+      "finance": "Tài chính"
     },
     "settings": {
       "title": "Cài đặt dự án",
@@ -1130,7 +1132,11 @@
         "remove": "Xoá",
         "removeConfirm": "Xoá thành viên này khỏi tổ chức?",
         "empty": "Chưa có thành viên nào.",
-        "actionError": "Có lỗi xảy ra, vui lòng thử lại"
+        "actionError": "Có lỗi xảy ra, vui lòng thử lại",
+        "columnFinance": "Tài chính",
+        "financeAlways": "Owner và Admin luôn xem được tài chính",
+        "financeAlwaysShort": "Luôn có",
+        "financeHint": "Cho phép xem và ghi chi phí của các dự án"
       },
       "invites": {
         "title": "Mời thành viên",
@@ -2302,6 +2308,91 @@
       "field": "Chương trình",
       "none": "— Không thuộc chương trình —",
       "ungrouped": "Không thuộc chương trình"
+    }
+  },
+  "finance": {
+    "total": "Tổng chi",
+    "thisMonth": "Chi tháng này",
+    "count": "Số khoản chi",
+    "byCategory": "Theo hạng mục",
+    "byMonth": "12 tháng gần đây",
+    "noData": "Chưa có số liệu.",
+    "exportCsv": "Xuất CSV",
+    "filterCategory": "Lọc theo hạng mục",
+    "allCategories": "Tất cả hạng mục",
+    "search": "Tìm nội dung, nhà cung cấp, số chứng từ…",
+    "filteredTotal": "{count} khoản · tổng",
+    "empty": "Chưa ghi nhận khoản chi nào cho dự án này.",
+    "noMatch": "Không có khoản chi nào khớp bộ lọc.",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "deleteConfirm": "Xoá khoản chi \"{description}\"? Không thể hoàn tác.",
+    "deleted": "Đã xoá khoản chi",
+    "referenceShort": "CT",
+    "col": {
+      "date": "Ngày chi",
+      "category": "Hạng mục",
+      "description": "Nội dung",
+      "amount": "Số tiền",
+      "recordedBy": "Người ghi"
+    },
+    "csv": {
+      "spentOn": "Ngày chi",
+      "category": "Hạng mục",
+      "description": "Nội dung",
+      "amount": "Số tiền (VND)",
+      "vendor": "Nhà cung cấp",
+      "reference": "Số chứng từ",
+      "note": "Ghi chú"
+    },
+    "category": {
+      "LABOR": "Nhân sự",
+      "EQUIPMENT": "Thiết bị",
+      "OUTSOURCING": "Thuê ngoài",
+      "SOFTWARE": "Phần mềm, dịch vụ",
+      "TRAVEL": "Đi lại, công tác",
+      "OTHER": "Khác"
+    },
+    "noAccess": {
+      "title": "Bạn không có quyền xem tài chính",
+      "body": "Phần tài chính chỉ dành cho Owner, Admin và người được cấp quyền. Liên hệ quản trị viên tổ chức nếu bạn cần xem."
+    },
+    "project": {
+      "title": "Tài chính dự án",
+      "subtitle": "Các khoản chi thực tế của dự án (VND). Chỉ Owner, Admin và người được cấp quyền tài chính nhìn thấy trang này.",
+      "create": "+ Ghi khoản chi"
+    },
+    "overview": {
+      "title": "Tài chính",
+      "subtitle": "Tổng hợp chi phí thực tế của các dự án trong tổ chức (VND).",
+      "projectCount": "{count} dự án có chi phí",
+      "byProject": "Theo dự án",
+      "empty": "Chưa có dự án nào ghi nhận chi phí.",
+      "colProject": "Dự án",
+      "colStatus": "Trạng thái",
+      "colLast": "Lần chi gần nhất",
+      "colShare": "Tỷ trọng"
+    },
+    "form": {
+      "createTitle": "Ghi khoản chi",
+      "editTitle": "Sửa khoản chi",
+      "spentOn": "Ngày chi",
+      "category": "Hạng mục",
+      "description": "Nội dung",
+      "descriptionPlaceholder": "VD: Thuê máy chủ tháng 12",
+      "amount": "Số tiền (VND)",
+      "amountHint": "Nhập số nguyên, VD: 1.500.000",
+      "vendor": "Nhà cung cấp",
+      "reference": "Số chứng từ / hoá đơn",
+      "referencePlaceholder": "VD: HĐ-0012",
+      "note": "Ghi chú",
+      "descriptionRequired": "Vui lòng nhập nội dung khoản chi",
+      "amountRequired": "Vui lòng nhập số tiền lớn hơn 0",
+      "amountTooLarge": "Số tiền quá lớn (tối đa 999 tỷ cho một khoản)",
+      "error": "Có lỗi xảy ra, vui lòng thử lại",
+      "cancel": "Huỷ",
+      "submit": "Ghi khoản chi",
+      "save": "Lưu"
     }
   }
 }

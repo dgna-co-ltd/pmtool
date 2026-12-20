@@ -129,6 +129,7 @@ model Organization {
   feedback          AppFeedback[]
   meetings          Meeting[]
   meetingAttendees  MeetingAttendee[]
+  projectExpenses   ProjectExpense[]
 
   @@map("organizations")
 }
@@ -138,6 +139,8 @@ model Membership {
   organizationId String
   userId         String
   role           OrgRole
+  /// May see and record project finances. Owners and admins always may, whatever this says.
+  financeAccess  Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -279,6 +282,7 @@ model Project {
   deliverables   Deliverable[]
   sprints        Sprint[]
   meetings       Meeting[]
+  expenses       ProjectExpense[]
 
   @@unique([organizationId, key])
   @@index([organizationId])
@@ -1397,4 +1401,38 @@ model MeetingAttendee {
   @@unique([meetingId, userId])
   @@index([userId])
   @@map("meeting_attendees")
+}
+
+enum ExpenseCategory {
+  LABOR
+  EQUIPMENT
+  OUTSOURCING
+  SOFTWARE
+  TRAVEL
+  OTHER
+}
+
+/// An actual cost spent on a project, in whole Vietnamese dong. Visible only to owners, admins and members
+/// granted finance access (Membership.financeAccess) — deliberately kept out of the activity feed and history.
+model ProjectExpense {
+  id             String          @id @default(cuid())
+  organizationId String
+  projectId      String
+  spentOn        DateTime        @db.Date
+  category       ExpenseCategory
+  description    String
+  amount         BigInt
+  vendor         String?
+  reference      String? // invoice or voucher number
+  note           String?
+  createdById    String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([projectId, spentOn])
+  @@map("project_expenses")
 }

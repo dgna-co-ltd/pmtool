@@ -133,6 +133,7 @@ function MembersCard({ orgSlug }: { orgSlug: string }) {
               <TableRow>
                 <TableHeaderCell>{t('columnName')}</TableHeaderCell>
                 <TableHeaderCell>{t('columnRole')}</TableHeaderCell>
+                <TableHeaderCell>{t('columnFinance')}</TableHeaderCell>
                 <TableHeaderCell></TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -176,6 +177,23 @@ function MembersCard({ orgSlug }: { orgSlug: string }) {
                         </option>
                       ))}
                     </Select>
+                  </TableCell>
+                  <TableCell>
+                    {/* Owners and admins always see finances; the box only grants it to the other roles. */}
+                    <label
+                      className="inline-flex items-center gap-2 text-sm text-ink-secondary"
+                      title={m.role === 'OWNER' || m.role === 'ADMIN' ? t('financeAlways') : t('financeHint')}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-action-primary"
+                        aria-label={`${t('columnFinance')}: ${m.user?.fullName ?? ''}`}
+                        checked={m.role === 'OWNER' || m.role === 'ADMIN' || m.financeAccess}
+                        disabled={m.role === 'OWNER' || m.role === 'ADMIN' || updateRole.isPending}
+                        onChange={(e) => updateRole.mutate({ membershipId: m.id, financeAccess: e.target.checked })}
+                      />
+                      {m.role === 'OWNER' || m.role === 'ADMIN' ? t('financeAlwaysShort') : null}
+                    </label>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end">

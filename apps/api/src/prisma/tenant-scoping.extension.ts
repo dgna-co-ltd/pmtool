@@ -44,6 +44,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'EmployeePosition',
   'Meeting',
   'MeetingAttendee',
+  'ProjectExpense',
 ]);
 
 const FILTERABLE_READ_OPS = new Set([

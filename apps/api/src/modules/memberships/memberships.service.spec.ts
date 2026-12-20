@@ -32,6 +32,7 @@ function makeMembership(overrides: Partial<Membership> = {}): Membership {
     organizationId: 'org_1',
     userId: 'user_1',
     role: 'MEMBER',
+    financeAccess: false,
     createdAt: new Date(),
     ...overrides,
   };

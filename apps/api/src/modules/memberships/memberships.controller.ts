@@ -108,6 +108,7 @@ export class MembershipsController {
       membershipId,
       body.role,
       ctx.role,
+      body.financeAccess,
     );
     return { data: toMembershipDto(updated) };
   }
