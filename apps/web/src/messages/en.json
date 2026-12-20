@@ -2392,7 +2392,46 @@
       "error": "Something went wrong, please try again",
       "cancel": "Cancel",
       "submit": "Record expense",
-      "save": "Save"
+      "save": "Save",
+      "editRuleTitle": "Edit recurring expense",
+      "startOn": "Start date",
+      "monthly": "Repeat every month",
+      "monthlyHint": "An expense is recorded automatically on day {day} of every month (the last day in shorter months). If the start date has passed, the months already due are recorded right away.",
+      "endOn": "End (optional)",
+      "endOnHint": "Leave empty to repeat until you stop it.",
+      "amountMonthly": "Amount per month (VND)",
+      "submitMonthly": "Create recurring expense",
+      "schedule": "Schedule",
+      "scheduleText": "Day {day} of every month, from {start}",
+      "endBeforeStart": "The end date must be after the start date",
+      "ruleEditNote": "Changes apply to months not yet recorded; recorded expenses stay as they are (edit them in the table if needed)."
+    },
+    "recurring": {
+      "title": "Monthly recurring expenses",
+      "subtitle": "On each due day an expense is recorded automatically in the table below.",
+      "badge": "Recurring",
+      "badgeHint": "Recorded automatically by a monthly recurring expense",
+      "perMonth": "{amount}/month",
+      "perMonthSub": "Recurring: {amount}/month",
+      "day": "Day {day} monthly",
+      "until": "until {date}",
+      "noEnd": "no end",
+      "next": "next {date}",
+      "written": "recorded {count} times, {total}",
+      "status": {
+        "ACTIVE": "Running",
+        "PAUSED": "Paused",
+        "ENDED": "Ended"
+      },
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pausedToast": "Paused; paused months will not be recorded",
+      "resumed": "Resumed",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the recurring expense “{description}”? Expenses already recorded are kept.",
+      "deleted": "Recurring expense deleted",
+      "error": "Something went wrong, please try again"
     }
   }
 }

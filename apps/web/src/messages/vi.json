@@ -2392,7 +2392,46 @@
       "error": "Có lỗi xảy ra, vui lòng thử lại",
       "cancel": "Huỷ",
       "submit": "Ghi khoản chi",
-      "save": "Lưu"
+      "save": "Lưu",
+      "editRuleTitle": "Sửa khoản định kỳ",
+      "startOn": "Ngày bắt đầu",
+      "monthly": "Lặp lại hàng tháng",
+      "monthlyHint": "Tự động ghi một khoản chi vào ngày {day} mỗi tháng (tháng ngắn hơn thì ghi vào ngày cuối tháng). Nếu ngày bắt đầu đã qua, các tháng đã đến hạn được ghi ngay.",
+      "endOn": "Kết thúc (tuỳ chọn)",
+      "endOnHint": "Để trống nếu lặp mãi đến khi bạn dừng.",
+      "amountMonthly": "Số tiền mỗi tháng (VND)",
+      "submitMonthly": "Tạo khoản định kỳ",
+      "schedule": "Lịch lặp",
+      "scheduleText": "Ngày {day} hàng tháng, từ {start}",
+      "endBeforeStart": "Ngày kết thúc phải sau ngày bắt đầu",
+      "ruleEditNote": "Thay đổi chỉ áp dụng cho các tháng chưa ghi; các khoản đã ghi giữ nguyên (sửa từng khoản trong bảng nếu cần)."
+    },
+    "recurring": {
+      "title": "Khoản định kỳ hàng tháng",
+      "subtitle": "Mỗi tháng đến ngày, hệ thống tự ghi một khoản chi vào bảng bên dưới.",
+      "badge": "Định kỳ",
+      "badgeHint": "Được ghi tự động từ một khoản định kỳ hàng tháng",
+      "perMonth": "{amount}/tháng",
+      "perMonthSub": "Định kỳ: {amount}/tháng",
+      "day": "Ngày {day} hàng tháng",
+      "until": "đến {date}",
+      "noEnd": "không thời hạn",
+      "next": "lần tới {date}",
+      "written": "đã ghi {count} lần, {total}",
+      "status": {
+        "ACTIVE": "Đang chạy",
+        "PAUSED": "Tạm dừng",
+        "ENDED": "Đã kết thúc"
+      },
+      "edit": "Sửa",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "pausedToast": "Đã tạm dừng; các tháng tạm dừng sẽ không được ghi",
+      "resumed": "Đã tiếp tục",
+      "delete": "Xoá",
+      "deleteConfirm": "Xoá khoản định kỳ “{description}”? Các khoản chi đã ghi vẫn được giữ lại.",
+      "deleted": "Đã xoá khoản định kỳ",
+      "error": "Có lỗi xảy ra, vui lòng thử lại"
     }
   }
 }

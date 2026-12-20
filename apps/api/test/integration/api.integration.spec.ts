@@ -20,6 +20,7 @@ import { SprintsService } from '../../src/modules/sprints/sprints.service';
 import { addDaysKey } from '../../src/modules/reports/report-math';
 import { vnDateKey } from '../../src/modules/gamification/streak-date.util';
 import { hashLinkCode } from '../../src/modules/telegram/link-code.util';
+import { FinanceService } from '../../src/modules/finance/finance.service';
 
 /**
  * Full-stack integration tests against a real, ephemeral Postgres
@@ -6578,6 +6579,189 @@ describe('Project finance', () => {
     await http()
       .get(`${API_PREFIX}/organizations/${org.slug}/projects/SEC/expenses`)
       .set(asUser(accountant))
+      .expect(404);
+  });
+});
+
+describe('Recurring monthly expenses', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+  /** The first day of the month `offset` months from the current Vietnam month. */
+  const monthStart = (offset: number) => {
+    const [y, m] = vnDateKey().split('-').map(Number) as [number, number];
+    return new Date(Date.UTC(y, m - 1 + offset, 1)).toISOString().slice(0, 10);
+  };
+  const midMonth = (offset: number) => `${monthStart(offset).slice(0, 8)}15`;
+
+  it('writes the months already due at once, then each month; pausing skips, ending stops, deleting keeps what was written', async () => {
+    const owner = await registerUser('Recurring Owner');
+    const org = await createOrg(owner.accessToken, 'Recurring Org');
+    const pm = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'PM',
+      'Recurring PM',
+    );
+    await createProject(owner.accessToken, org.slug, 'REC');
+    const base = `${API_PREFIX}/organizations/${org.slug}/projects/REC`;
+    const rules = `${base}/recurring-expenses`;
+    const expenseCount = async () =>
+      (await http().get(`${base}/expenses`).set(asUser(owner)).expect(200)).body
+        .data.length as number;
+
+    await http().get(rules).set(asUser(pm)).expect(403);
+    await http()
+      .post(rules)
+      .set(asUser(owner))
+      .send({
+        startOn: monthStart(0),
+        endOn: monthStart(-1),
+        category: 'OTHER',
+        description: 'bad',
+        amount: 1,
+      })
+      .expect(400);
+
+    // Started two months ago on the 1st: this month and the two before are due now.
+    const rent = await http()
+      .post(rules)
+      .set(asUser(owner))
+      .send({
+        startOn: monthStart(-2),
+        category: 'OUTSOURCING',
+        description: 'Thuê văn phòng',
+        amount: 10_000_000,
+        vendor: 'Toà nhà A',
+      })
+      .expect(201);
+    expect(rent.body.data).toMatchObject({
+      status: 'ACTIVE',
+      dayOfMonth: 1,
+      nextOn: monthStart(1),
+      writtenCount: 3,
+      writtenTotal: 30_000_000,
+    });
+    const written = (
+      await http().get(`${base}/expenses`).set(asUser(owner)).expect(200)
+    ).body.data as {
+      spentOn: string;
+      recurringExpenseId: string;
+      vendor: string;
+    }[];
+    expect(written.map((e) => e.spentOn)).toEqual([
+      monthStart(0),
+      monthStart(-1),
+      monthStart(-2),
+    ]);
+    expect(
+      written.every((e) => e.recurringExpenseId === rent.body.data.id),
+    ).toBe(true);
+    expect(written[0]!.vendor).toBe('Toà nhà A');
+    // Reading again writes nothing new.
+    expect(await expenseCount()).toBe(3);
+
+    // Pause, change the amount, resume: nothing written for the pause, future months use the new amount.
+    const ruleUrl = `${rules}/${rent.body.data.id}`;
+    const paused = await http()
+      .patch(ruleUrl)
+      .set(asUser(owner))
+      .send({ paused: true, amount: 12_000_000 })
+      .expect(200);
+    expect(paused.body.data).toMatchObject({
+      status: 'PAUSED',
+      amount: 12_000_000,
+    });
+    const resumed = await http()
+      .patch(ruleUrl)
+      .set(asUser(owner))
+      .send({ paused: false })
+      .expect(200);
+    expect(resumed.body.data).toMatchObject({
+      status: 'ACTIVE',
+      nextOn: monthStart(1),
+      writtenCount: 3,
+    });
+
+    // The nightly job (no request context) writes the next months when they come.
+    const finance = app.get(FinanceService);
+    const inTwoMonths = new Date(`${midMonth(2)}T05:00:00.000Z`);
+    expect(
+      await finance.materializeDue({}, inTwoMonths),
+    ).toBeGreaterThanOrEqual(2);
+    const later = (
+      await http().get(`${base}/expenses`).set(asUser(owner)).expect(200)
+    ).body.data as { spentOn: string; amount: number }[];
+    expect(later.slice(0, 2)).toEqual([
+      expect.objectContaining({ spentOn: monthStart(2), amount: 12_000_000 }),
+      expect.objectContaining({ spentOn: monthStart(1), amount: 12_000_000 }),
+    ]);
+
+    // An end date already passed: only the months up to it are written, and it shows as ended.
+    const ended = await http()
+      .post(rules)
+      .set(asUser(owner))
+      .send({
+        startOn: monthStart(-2),
+        endOn: midMonth(-1),
+        category: 'SOFTWARE',
+        description: 'Giấy phép',
+        amount: 1_000_000,
+      })
+      .expect(201);
+    expect(ended.body.data).toMatchObject({ status: 'ENDED', writtenCount: 2 });
+    // Removing the end date revives it and catches up the current month.
+    const revived = await http()
+      .patch(`${rules}/${ended.body.data.id}`)
+      .set(asUser(owner))
+      .send({ endOn: null })
+      .expect(200);
+    expect(revived.body.data).toMatchObject({
+      status: 'ACTIVE',
+      writtenCount: 3,
+    });
+
+    // A future start writes nothing yet.
+    const future = await http()
+      .post(rules)
+      .set(asUser(owner))
+      .send({
+        startOn: midMonth(3),
+        category: 'LABOR',
+        description: 'Thuê thêm người',
+        amount: 20_000_000,
+      })
+      .expect(201);
+    expect(future.body.data).toMatchObject({
+      writtenCount: 0,
+      nextOn: midMonth(3),
+      dayOfMonth: 15,
+    });
+
+    const overview = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/finance/overview`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data;
+    expect(overview.recurringMonthly).toBe(12_000_000 + 1_000_000 + 20_000_000);
+
+    // Deleting a rule keeps the expenses it wrote, unlinked.
+    const before = await expenseCount();
+    await http().delete(ruleUrl).set(asUser(owner)).expect(200);
+    expect(await expenseCount()).toBe(before);
+    const list = (await http().get(rules).set(asUser(owner)).expect(200)).body
+      .data as { id: string }[];
+    expect(list.map((r) => r.id)).not.toContain(rent.body.data.id);
+    // A rule of one project cannot be reached through another.
+    await createProject(owner.accessToken, org.slug, 'OTR');
+    await http()
+      .patch(
+        `${API_PREFIX}/organizations/${org.slug}/projects/OTR/recurring-expenses/${future.body.data.id}`,
+      )
+      .set(asUser(owner))
+      .send({ paused: true })
       .expect(404);
   });
 });

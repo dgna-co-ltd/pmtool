@@ -41,6 +41,8 @@ export const expenseSchema = z.object({
   vendor: z.string().nullable(),
   reference: z.string().nullable(),
   note: z.string().nullable(),
+  /** The monthly recurring expense that wrote this one, if any. */
+  recurringExpenseId: z.string().nullable(),
   createdById: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -51,6 +53,8 @@ export type ExpenseDto = z.infer<typeof expenseSchema>;
 export const financeOverviewSchema = z.object({
   total: z.number(),
   count: z.number(),
+  /** What the running (not paused, not ended) monthly recurring expenses add up to per month. */
+  recurringMonthly: z.number(),
   byCategory: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), total: z.number() })),
   /** Last 12 calendar months including the current one, oldest first; months without spending are 0. */
   byMonth: z.array(z.object({ month: z.string(), total: z.number() })),
@@ -67,3 +71,60 @@ export const financeOverviewSchema = z.object({
   ),
 });
 export type FinanceOverviewDto = z.infer<typeof financeOverviewSchema>;
+
+/**
+ * A cost repeated every month. On each due day the server writes an ordinary expense for it; if the start date
+ * is in the past, the months already due are written straight away. The due day is the start date's day of
+ * month, moved to the month's last day when the month is shorter.
+ */
+export const createRecurringExpenseSchema = z
+  .object({
+    startOn: isoDate,
+    endOn: isoDate.optional(),
+    category: z.enum(EXPENSE_CATEGORIES),
+    description: z.string().trim().min(1).max(300),
+    amount,
+    vendor: z.string().trim().max(200).optional(),
+    note: z.string().max(2000).optional(),
+  })
+  .refine((v) => !v.endOn || v.endOn >= v.startOn, {
+    message: 'Ngày kết thúc phải sau ngày bắt đầu',
+    path: ['endOn'],
+  });
+export type CreateRecurringExpenseInput = z.infer<typeof createRecurringExpenseSchema>;
+
+/** Changes apply to months not yet written; expenses already recorded stay as they are. */
+export const updateRecurringExpenseSchema = z.object({
+  category: z.enum(EXPENSE_CATEGORIES).optional(),
+  description: z.string().trim().min(1).max(300).optional(),
+  amount: amount.optional(),
+  vendor: z.string().trim().max(200).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
+  endOn: isoDate.nullable().optional(),
+  /** Paused months are skipped, not written later on resume. */
+  paused: z.boolean().optional(),
+});
+export type UpdateRecurringExpenseInput = z.infer<typeof updateRecurringExpenseSchema>;
+
+export const RECURRING_EXPENSE_STATUSES = ['ACTIVE', 'PAUSED', 'ENDED'] as const;
+
+export const recurringExpenseSchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  category: z.enum(EXPENSE_CATEGORIES),
+  description: z.string(),
+  amount: z.number(),
+  vendor: z.string().nullable(),
+  note: z.string().nullable(),
+  startOn: isoDate,
+  endOn: isoDate.nullable(),
+  nextOn: isoDate,
+  dayOfMonth: z.number(),
+  status: z.enum(RECURRING_EXPENSE_STATUSES),
+  /** Expenses written so far and their sum. */
+  writtenCount: z.number(),
+  writtenTotal: z.number(),
+  createdById: z.string(),
+  createdAt: z.string(),
+});
+export type RecurringExpenseDto = z.infer<typeof recurringExpenseSchema>;

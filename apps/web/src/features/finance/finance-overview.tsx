@@ -33,7 +33,13 @@ function FinanceOverviewView({ orgSlug }: { orgSlug: string }) {
           amount={data.total}
           sub={t('overview.projectCount', { count: data.projects.length })}
         />
-        <StatCard label={t('thisMonth')} amount={thisMonth} />
+        <StatCard
+          label={t('thisMonth')}
+          amount={thisMonth}
+          sub={
+            data.recurringMonthly ? t('recurring.perMonthSub', { amount: formatVnd(data.recurringMonthly) }) : undefined
+          }
+        />
         <StatCard label={t('count')} amount={String(data.count)} />
       </div>
 

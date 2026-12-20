@@ -73,3 +73,62 @@ test('recording, editing, filtering and deleting project expenses, rolled up on 
   await expect(box).toBeChecked();
   await expect(box).toBeDisabled();
 });
+
+test('a monthly recurring expense records the months already due, can be paused, and keeps its expenses when deleted', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await registerUser(page, makeUser('rec'));
+  const org = makeOrg('rec');
+  await createOrganization(page, org);
+  const project = makeProject('REC');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await createProject(page, project);
+  await page.goto(`/vi/${org.slug}/projects/${project.key}/finance`);
+
+  // Started on the 1st two months ago: three months are due right away.
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-01`;
+
+  await page.getByRole('button', { name: '+ Ghi khoản chi' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Lặp lại hàng tháng').check();
+  await expect(dialog.getByText(/vào ngày \d+ mỗi tháng/)).toBeVisible();
+  await expect(dialog.getByLabel('Số chứng từ / hoá đơn')).toHaveCount(0);
+  await dialog.getByLabel('Ngày bắt đầu').fill(startKey);
+  await dialog.getByLabel('Hạng mục').selectOption({ label: 'Thuê ngoài' });
+  await dialog.getByLabel('Nội dung').fill('Thuê văn phòng');
+  await dialog.getByLabel('Số tiền mỗi tháng (VND)').fill('10000000');
+  await dialog.getByRole('button', { name: 'Tạo khoản định kỳ' }).click();
+  await expect(dialog).toBeHidden();
+
+  const rule = page.getByRole('listitem', { name: 'Thuê văn phòng' });
+  await expect(rule).toContainText('Đang chạy');
+  await expect(rule).toContainText('Ngày 1 hàng tháng');
+  await expect(rule).toContainText('10.000.000 ₫/tháng');
+  await expect(rule).toContainText('đã ghi 3 lần, 30.000.000 ₫');
+  const table = page.getByRole('table');
+  await expect(table.getByRole('row').filter({ hasText: 'Thuê văn phòng' })).toHaveCount(3);
+  await expect(table.getByText('🔁 Định kỳ')).toHaveCount(3);
+  await expect(page.getByText('Định kỳ: 10.000.000 ₫/tháng')).toBeVisible();
+
+  // Pause, then edit the amount for future months.
+  await rule.getByRole('button', { name: /^Tạm dừng:/ }).click();
+  await expect(rule).toContainText('Tạm dừng');
+  await rule.getByRole('button', { name: /^Sửa:/ }).click();
+  const edit = page.getByRole('dialog');
+  await expect(edit.getByText(/Ngày 1 hàng tháng, từ/)).toBeVisible();
+  await edit.getByLabel('Số tiền mỗi tháng (VND)').fill('12000000');
+  await edit.getByRole('button', { name: 'Lưu' }).click();
+  await expect(edit).toBeHidden();
+  await expect(rule).toContainText('12.000.000 ₫/tháng');
+  await rule.getByRole('button', { name: /^Tiếp tục:/ }).click();
+  await expect(rule).toContainText('Đang chạy');
+
+  // Deleting the rule keeps the three expenses.
+  page.once('dialog', (d) => d.accept());
+  await rule.getByRole('button', { name: /^Xoá:/ }).click();
+  await expect(page.getByRole('listitem', { name: 'Thuê văn phòng' })).toHaveCount(0);
+  await expect(table.getByRole('row').filter({ hasText: 'Thuê văn phòng' })).toHaveCount(3);
+});

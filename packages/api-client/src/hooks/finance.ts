@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateExpenseInput, ExpenseDto, FinanceOverviewDto, UpdateExpenseInput } from '@pmtool/shared-types';
+import type {
+  CreateExpenseInput,
+  CreateRecurringExpenseInput,
+  ExpenseDto,
+  FinanceOverviewDto,
+  RecurringExpenseDto,
+  UpdateExpenseInput,
+  UpdateRecurringExpenseInput,
+} from '@pmtool/shared-types';
 import { apiRequest } from '../http-client';
 
 export const financeKeys = {
@@ -58,6 +66,49 @@ export function useDeleteExpense(orgSlug: string | undefined, projectKey: string
   return useMutation({
     mutationFn: (expenseId: string) =>
       apiRequest<void>(`${expensesUrl(orgSlug!, projectKey!)}/${expenseId}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  });
+}
+
+function recurringUrl(orgSlug: string, projectKey: string) {
+  return `/api/v1/organizations/${orgSlug}/projects/${projectKey}/recurring-expenses`;
+}
+
+export function useRecurringExpenses(orgSlug: string | undefined, projectKey: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...financeKeys.all(orgSlug ?? ''), 'recurring', projectKey ?? ''] as const,
+    queryFn: () => apiRequest<RecurringExpenseDto[]>(recurringUrl(orgSlug!, projectKey!)),
+    enabled: enabled && Boolean(orgSlug) && Boolean(projectKey),
+  });
+}
+
+/** Creating one may write past months straight away, so every finance view is refreshed. */
+export function useCreateRecurringExpense(orgSlug: string | undefined, projectKey: string | undefined) {
+  const invalidate = useInvalidateFinance(orgSlug);
+  return useMutation({
+    mutationFn: (input: CreateRecurringExpenseInput) =>
+      apiRequest<RecurringExpenseDto>(recurringUrl(orgSlug!, projectKey!), { method: 'POST', body: input }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateRecurringExpense(orgSlug: string | undefined, projectKey: string | undefined) {
+  const invalidate = useInvalidateFinance(orgSlug);
+  return useMutation({
+    mutationFn: ({ ruleId, input }: { ruleId: string; input: UpdateRecurringExpenseInput }) =>
+      apiRequest<RecurringExpenseDto>(`${recurringUrl(orgSlug!, projectKey!)}/${ruleId}`, {
+        method: 'PATCH',
+        body: input,
+      }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteRecurringExpense(orgSlug: string | undefined, projectKey: string | undefined) {
+  const invalidate = useInvalidateFinance(orgSlug);
+  return useMutation({
+    mutationFn: (ruleId: string) =>
+      apiRequest<void>(`${recurringUrl(orgSlug!, projectKey!)}/${ruleId}`, { method: 'DELETE' }),
     onSuccess: invalidate,
   });
 }

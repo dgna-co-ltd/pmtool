@@ -1,5 +1,5 @@
-import { ProjectExpense } from '@prisma/client';
-import { ExpenseDto } from '@pmtool/shared-types';
+import { ProjectExpense, RecurringExpense } from '@prisma/client';
+import { ExpenseDto, RecurringExpenseDto } from '@pmtool/shared-types';
 
 /** A @db.Date column comes back as UTC midnight of that calendar day. */
 export function dateKey(d: Date): string {
@@ -17,8 +17,40 @@ export function toExpenseDto(e: ProjectExpense): ExpenseDto {
     vendor: e.vendor,
     reference: e.reference,
     note: e.note,
+    recurringExpenseId: e.recurringExpenseId,
     createdById: e.createdById,
     createdAt: e.createdAt.toISOString(),
     updatedAt: e.updatedAt.toISOString(),
+  };
+}
+
+export function recurringStatus(
+  r: Pick<RecurringExpense, 'paused' | 'endOn' | 'nextOn'>,
+): RecurringExpenseDto['status'] {
+  if (r.endOn && r.nextOn > r.endOn) return 'ENDED';
+  return r.paused ? 'PAUSED' : 'ACTIVE';
+}
+
+export function toRecurringExpenseDto(
+  r: RecurringExpense,
+  written: { count: number; total: number },
+): RecurringExpenseDto {
+  return {
+    id: r.id,
+    projectId: r.projectId,
+    category: r.category,
+    description: r.description,
+    amount: Number(r.amount),
+    vendor: r.vendor,
+    note: r.note,
+    startOn: dateKey(r.startOn),
+    endOn: r.endOn ? dateKey(r.endOn) : null,
+    nextOn: dateKey(r.nextOn),
+    dayOfMonth: r.startOn.getUTCDate(),
+    status: recurringStatus(r),
+    writtenCount: written.count,
+    writtenTotal: written.total,
+    createdById: r.createdById,
+    createdAt: r.createdAt.toISOString(),
   };
 }

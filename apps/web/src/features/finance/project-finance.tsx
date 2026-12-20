@@ -2,8 +2,20 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useDeleteExpense, useOrganizationMembers, useProjectExpenses } from '@pmtool/api-client';
-import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseDto } from '@pmtool/shared-types';
+import {
+  useDeleteExpense,
+  useDeleteRecurringExpense,
+  useOrganizationMembers,
+  useProjectExpenses,
+  useRecurringExpenses,
+  useUpdateRecurringExpense,
+} from '@pmtool/api-client';
+import {
+  EXPENSE_CATEGORIES,
+  type ExpenseCategory,
+  type ExpenseDto,
+  type RecurringExpenseDto,
+} from '@pmtool/shared-types';
 import {
   Badge,
   Button,
@@ -46,6 +58,9 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
   const [category, setCategory] = useState<ExpenseCategory | ''>('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<ExpenseDto | undefined>();
+  const [editingRule, setEditingRule] = useState<RecurringExpenseDto | undefined>();
+  const { data: rules } = useRecurringExpenses(orgSlug, projectKey);
+  const recurringMonthly = (rules ?? []).filter((r) => r.status === 'ACTIVE').reduce((s, r) => s + r.amount, 0);
   const [formOpen, setFormOpen] = useState(false);
 
   const all = useMemo(() => expenses ?? [], [expenses]);
@@ -79,6 +94,7 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
 
   const openCreate = () => {
     setEditing(undefined);
+    setEditingRule(undefined);
     setFormOpen(true);
   };
   const exportCsv = () => {
@@ -107,7 +123,11 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label={t('total')} amount={total} />
-        <StatCard label={t('thisMonth')} amount={monthTotal} />
+        <StatCard
+          label={t('thisMonth')}
+          amount={monthTotal}
+          sub={recurringMonthly ? t('recurring.perMonthSub', { amount: formatVnd(recurringMonthly) }) : undefined}
+        />
         <StatCard label={t('count')} amount={String(all.length)} />
       </div>
 
@@ -115,6 +135,19 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
         <CategoryBreakdown rows={byCategory} />
         <MonthlyChart rows={byMonth} />
       </div>
+
+      {rules && rules.length > 0 && (
+        <RecurringCard
+          orgSlug={orgSlug}
+          projectKey={projectKey}
+          rules={rules}
+          onEdit={(r) => {
+            setEditing(undefined);
+            setEditingRule(r);
+            setFormOpen(true);
+          }}
+        />
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Select
@@ -170,6 +203,11 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
                   </TableCell>
                   <TableCell>
                     <span className="font-medium text-ink-primary">{e.description}</span>
+                    {e.recurringExpenseId && (
+                      <Badge variant="info" className="ml-2" title={t('recurring.badgeHint')}>
+                        🔁 {t('recurring.badge')}
+                      </Badge>
+                    )}
                     {(e.vendor || e.reference) && (
                       <span className="block text-xs text-ink-muted">
                         {[e.vendor, e.reference && `${t('referenceShort')} ${e.reference}`].filter(Boolean).join(' · ')}
@@ -188,6 +226,7 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
                         size="sm"
                         aria-label={`${t('edit')}: ${e.description}`}
                         onClick={() => {
+                          setEditingRule(undefined);
                           setEditing(e);
                           setFormOpen(true);
                         }}
@@ -224,7 +263,104 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
         open={formOpen}
         onClose={() => setFormOpen(false)}
         expense={editing}
+        rule={editingRule}
       />
     </div>
+  );
+}
+
+function RecurringCard({
+  orgSlug,
+  projectKey,
+  rules,
+  onEdit,
+}: {
+  orgSlug: string;
+  projectKey: string;
+  rules: RecurringExpenseDto[];
+  onEdit: (rule: RecurringExpenseDto) => void;
+}) {
+  const t = useTranslations('finance.recurring');
+  const tCat = useTranslations('finance.category');
+  const toast = useToast();
+  const update = useUpdateRecurringExpense(orgSlug, projectKey);
+  const remove = useDeleteRecurringExpense(orgSlug, projectKey);
+  const variant = { ACTIVE: 'success', PAUSED: 'warning', ENDED: 'neutral' } as const;
+
+  return (
+    <Card className="mt-3 p-0">
+      <h2 className="px-6 pt-5 text-sm font-semibold text-ink-primary">
+        🔁 {t('title')} ({rules.length})
+      </h2>
+      <p className="px-6 text-xs text-ink-secondary">{t('subtitle')}</p>
+      <ul className="mt-3 divide-y divide-line">
+        {rules.map((r) => (
+          <li key={r.id} aria-label={r.description} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
+            <div className="min-w-0 flex-1">
+              <span className="font-medium text-ink-primary">{r.description}</span>
+              <Badge variant="neutral" className="ml-2">
+                {tCat(r.category)}
+              </Badge>
+              <Badge variant={variant[r.status]} className="ml-1">
+                {t(`status.${r.status}`)}
+              </Badge>
+              <span className="block text-xs text-ink-muted">
+                {[
+                  t('day', { day: r.dayOfMonth }),
+                  r.endOn ? t('until', { date: formatDay(r.endOn) }) : t('noEnd'),
+                  r.status === 'ACTIVE' ? t('next', { date: formatDay(r.nextOn) }) : null,
+                  r.vendor,
+                  t('written', { count: r.writtenCount, total: formatVnd(r.writtenTotal) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </div>
+            <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ink-primary">
+              {t('perMonth', { amount: formatVnd(r.amount) })}
+            </span>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="sm" aria-label={`${t('edit')}: ${r.description}`} onClick={() => onEdit(r)}>
+                {t('edit')}
+              </Button>
+              {r.status !== 'ENDED' && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={update.isPending}
+                  aria-label={`${r.status === 'PAUSED' ? t('resume') : t('pause')}: ${r.description}`}
+                  onClick={() =>
+                    update.mutate(
+                      { ruleId: r.id, input: { paused: !(r.status === 'PAUSED') } },
+                      {
+                        onSuccess: () => toast.success(r.status === 'PAUSED' ? t('resumed') : t('pausedToast')),
+                        onError: () => toast.error(t('error')),
+                      },
+                    )
+                  }
+                >
+                  {r.status === 'PAUSED' ? t('resume') : t('pause')}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={remove.isPending}
+                aria-label={`${t('delete')}: ${r.description}`}
+                onClick={() => {
+                  if (!window.confirm(t('deleteConfirm', { description: r.description }))) return;
+                  remove.mutate(r.id, {
+                    onSuccess: () => toast.success(t('deleted')),
+                    onError: () => toast.error(t('error')),
+                  });
+                }}
+              >
+                {t('delete')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

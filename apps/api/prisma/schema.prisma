@@ -130,6 +130,7 @@ model Organization {
   meetings          Meeting[]
   meetingAttendees  MeetingAttendee[]
   projectExpenses   ProjectExpense[]
+  recurringExpenses RecurringExpense[]
 
   @@map("organizations")
 }
@@ -266,23 +267,24 @@ model Project {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  product        Product?               @relation(fields: [productId], references: [id], onDelete: SetNull)
-  program        Program?               @relation(fields: [programId], references: [id], onDelete: SetNull)
-  members        ProjectMember[]
-  dailySnapshots ProjectDailySnapshot[]
-  tasks          Task[]
-  boardColumns   BoardColumn[]
-  risks          RiskIssue[]
-  charter        ProjectCharter?
-  scope          ProjectScope?
-  stakeholders   Stakeholder[]
-  documents      ProjectDocument[]
-  artifacts      Artifact[]
-  deliverables   Deliverable[]
-  sprints        Sprint[]
-  meetings       Meeting[]
-  expenses       ProjectExpense[]
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  product           Product?               @relation(fields: [productId], references: [id], onDelete: SetNull)
+  program           Program?               @relation(fields: [programId], references: [id], onDelete: SetNull)
+  members           ProjectMember[]
+  dailySnapshots    ProjectDailySnapshot[]
+  tasks             Task[]
+  boardColumns      BoardColumn[]
+  risks             RiskIssue[]
+  charter           ProjectCharter?
+  scope             ProjectScope?
+  stakeholders      Stakeholder[]
+  documents         ProjectDocument[]
+  artifacts         Artifact[]
+  deliverables      Deliverable[]
+  sprints           Sprint[]
+  meetings          Meeting[]
+  expenses          ProjectExpense[]
+  recurringExpenses RecurringExpense[]
 
   @@unique([organizationId, key])
   @@index([organizationId])
@@ -1415,24 +1417,60 @@ enum ExpenseCategory {
 /// An actual cost spent on a project, in whole Vietnamese dong. Visible only to owners, admins and members
 /// granted finance access (Membership.financeAccess) — deliberately kept out of the activity feed and history.
 model ProjectExpense {
+  id                 String          @id @default(cuid())
+  organizationId     String
+  projectId          String
+  spentOn            DateTime        @db.Date
+  category           ExpenseCategory
+  description        String
+  amount             BigInt
+  vendor             String?
+  reference          String? // invoice or voucher number
+  note               String?
+  /// Set when the expense was written by a monthly recurring expense; at most one per rule per day.
+  recurringExpenseId String?
+  createdById        String
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+
+  @@unique([recurringExpenseId, spentOn])
+  @@index([organizationId])
+  @@index([projectId, spentOn])
+  @@map("project_expenses")
+}
+
+/// A cost that repeats every month (rent, salaries, subscriptions). On each due day an ordinary ProjectExpense is
+/// written (FinanceService.materialize, run daily and before every finance read), so totals stay actual spending.
+/// Due day = the start date's day of month, clamped to the month's last day (31 → 30 Apr, 28/29 Feb).
+model RecurringExpense {
   id             String          @id @default(cuid())
   organizationId String
   projectId      String
-  spentOn        DateTime        @db.Date
   category       ExpenseCategory
   description    String
   amount         BigInt
   vendor         String?
-  reference      String? // invoice or voucher number
   note           String?
+  startOn        DateTime        @db.Date
+  /// Last day an occurrence may fall on (inclusive); null = no end.
+  endOn          DateTime?       @db.Date
+  /// Next occurrence still to write. Past endOn means the rule has ended (extending endOn revives it).
+  nextOn         DateTime        @db.Date
+  paused         Boolean         @default(false)
   createdById    String
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  expenses     ProjectExpense[]
 
   @@index([organizationId])
-  @@index([projectId, spentOn])
-  @@map("project_expenses")
+  @@index([projectId])
+  @@index([nextOn])
+  @@map("recurring_expenses")
 }

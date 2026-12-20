@@ -1,7 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { OrgRole, ProjectExpense } from '@prisma/client';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { OrgRole, ProjectExpense, RecurringExpense } from '@prisma/client';
+import { Cron } from '@nestjs/schedule';
 import {
   CreateExpenseInput,
+  CreateRecurringExpenseInput,
+  UpdateRecurringExpenseInput,
   EXPENSE_CATEGORIES,
   FinanceOverviewDto,
   UpdateExpenseInput,
@@ -9,7 +17,8 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { hiddenProjectIds } from '../../common/project-visibility';
 import { vnDateKey } from '../gamification/streak-date.util';
-import { dateKey } from './finance.mapper';
+import { dateKey, recurringStatus } from './finance.mapper';
+import { dueOccurrences, firstOnOrAfter } from './recurrence';
 
 const day = (key: string) => new Date(`${key}T00:00:00.000Z`);
 /** Optional text: undefined leaves it, null or blank clears it. */
@@ -27,9 +36,15 @@ export function lastTwelveMonths(todayKey: string): string[] {
 
 @Injectable()
 export class FinanceService {
+  private readonly logger = new Logger(FinanceService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
-  list(organizationId: string, projectId: string): Promise<ProjectExpense[]> {
+  async list(
+    organizationId: string,
+    projectId: string,
+  ): Promise<ProjectExpense[]> {
+    await this.materializeDue({ organizationId, projectId });
     return this.prisma.db.projectExpense.findMany({
       where: { organizationId, projectId },
       orderBy: [{ spentOn: 'desc' }, { createdAt: 'desc' }],
@@ -104,9 +119,10 @@ export class FinanceService {
       organizationId,
       ...(hidden.length ? { projectId: { notIn: hidden } } : {}),
     };
+    await this.materializeDue({ organizationId }, now);
     const months = lastTwelveMonths(vnDateKey(now));
 
-    const [perProject, perCategory, recent] = await Promise.all([
+    const [perProject, perCategory, recent, rules] = await Promise.all([
       this.prisma.db.projectExpense.groupBy({
         by: ['projectId'],
         where,
@@ -122,6 +138,10 @@ export class FinanceService {
       this.prisma.db.projectExpense.findMany({
         where: { ...where, spentOn: { gte: day(`${months[0]}-01`) } },
         select: { spentOn: true, amount: true },
+      }),
+      this.prisma.db.recurringExpense.findMany({
+        where: { ...where, paused: false },
+        select: { amount: true, paused: true, endOn: true, nextOn: true },
       }),
     ]);
 
@@ -163,6 +183,9 @@ export class FinanceService {
     return {
       total: rows.reduce((s, r) => s + r.total, 0),
       count: rows.reduce((s, r) => s + r.count, 0),
+      recurringMonthly: rules
+        .filter((r) => recurringStatus(r) === 'ACTIVE')
+        .reduce((s, r) => s + Number(r.amount), 0),
       byCategory: EXPENSE_CATEGORIES.map((category) => ({
         category,
         total: categoryTotals.get(category) ?? 0,
@@ -173,6 +196,197 @@ export class FinanceService {
       })),
       projects: rows,
     };
+  }
+
+  // ---- Monthly recurring expenses ----
+
+  /** The project's recurring expenses (or just `ruleId`) with what each has written so far. */
+  async listRecurring(
+    organizationId: string,
+    projectId: string,
+    ruleId?: string,
+  ) {
+    await this.materializeDue({ organizationId, projectId });
+    const [rules, written] = await Promise.all([
+      this.prisma.db.recurringExpense.findMany({
+        where: { organizationId, projectId, ...(ruleId ? { id: ruleId } : {}) },
+        orderBy: [{ paused: 'asc' }, { createdAt: 'asc' }],
+      }),
+      this.prisma.db.projectExpense.groupBy({
+        by: ['recurringExpenseId'],
+        where: { organizationId, projectId, recurringExpenseId: { not: null } },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+    const byRule = new Map(
+      written.map((w) => [
+        w.recurringExpenseId,
+        { count: w._count._all, total: Number(w._sum.amount ?? 0) },
+      ]),
+    );
+    return rules.map((rule) => ({
+      rule,
+      written: byRule.get(rule.id) ?? { count: 0, total: 0 },
+    }));
+  }
+
+  async createRecurring(
+    organizationId: string,
+    projectId: string,
+    userId: string,
+    input: CreateRecurringExpenseInput,
+    now: Date = new Date(),
+  ): Promise<RecurringExpense> {
+    const rule = await this.prisma.db.recurringExpense.create({
+      data: {
+        organizationId,
+        projectId,
+        category: input.category,
+        description: input.description,
+        amount: BigInt(input.amount),
+        vendor: text(input.vendor),
+        note: text(input.note),
+        startOn: day(input.startOn),
+        endOn: input.endOn ? day(input.endOn) : null,
+        nextOn: day(input.startOn),
+        createdById: userId,
+      },
+    });
+    await this.materializeRule(rule, vnDateKey(now));
+    return this.findRecurringOrThrow(organizationId, projectId, rule.id);
+  }
+
+  async updateRecurring(
+    organizationId: string,
+    projectId: string,
+    ruleId: string,
+    input: UpdateRecurringExpenseInput,
+    now: Date = new Date(),
+  ): Promise<RecurringExpense> {
+    const existing = await this.findRecurringOrThrow(
+      organizationId,
+      projectId,
+      ruleId,
+    );
+    const today = vnDateKey(now);
+    let nextOn: Date | undefined;
+    // Resuming skips the paused months instead of writing them all at once.
+    if (existing.paused && input.paused === false) {
+      const resumeAt = firstOnOrAfter(dateKey(existing.startOn), today);
+      const current = dateKey(existing.nextOn);
+      nextOn = day(resumeAt > current ? resumeAt : current);
+    }
+    const endOn =
+      input.endOn === undefined
+        ? undefined
+        : input.endOn
+          ? day(input.endOn)
+          : null;
+    if (endOn && endOn < existing.startOn) {
+      throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu');
+    }
+    const rule = await this.prisma.db.recurringExpense.update({
+      where: { id: ruleId },
+      data: {
+        category: input.category,
+        description: input.description,
+        amount: input.amount !== undefined ? BigInt(input.amount) : undefined,
+        vendor: text(input.vendor),
+        note: text(input.note),
+        endOn,
+        paused: input.paused,
+        nextOn,
+      },
+    });
+    await this.materializeRule(rule, today);
+    return this.findRecurringOrThrow(organizationId, projectId, ruleId);
+  }
+
+  /** Stops the rule for good; the expenses it already wrote stay. */
+  async removeRecurring(
+    organizationId: string,
+    projectId: string,
+    ruleId: string,
+  ): Promise<void> {
+    await this.findRecurringOrThrow(organizationId, projectId, ruleId);
+    await this.prisma.db.recurringExpense.delete({ where: { id: ruleId } });
+  }
+
+  /** Writes every occurrence that has come due, across all organizations, shortly after midnight Vietnam time. */
+  @Cron('5 0 * * *', { timeZone: 'Asia/Ho_Chi_Minh' })
+  async materializeAllDue(): Promise<void> {
+    try {
+      const written = await this.materializeDue({});
+      if (written) this.logger.log(`Wrote ${written} recurring expenses`);
+    } catch (err) {
+      this.logger.error(`Recurring expenses failed: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Catches up the running rules in scope. Also run before every finance read, so a missed nightly run never
+   * shows stale totals. Safe to run concurrently: the (rule, day) unique key drops duplicates.
+   */
+  async materializeDue(
+    scope: { organizationId?: string; projectId?: string },
+    now: Date = new Date(),
+  ): Promise<number> {
+    const today = vnDateKey(now);
+    const rules = await this.prisma.db.recurringExpense.findMany({
+      where: { ...scope, paused: false, nextOn: { lte: day(today) } },
+    });
+    let written = 0;
+    for (const rule of rules)
+      written += await this.materializeRule(rule, today);
+    return written;
+  }
+
+  private async materializeRule(
+    rule: RecurringExpense,
+    today: string,
+  ): Promise<number> {
+    if (rule.paused) return 0;
+    const { due, next } = dueOccurrences(
+      dateKey(rule.startOn),
+      dateKey(rule.nextOn),
+      today,
+      rule.endOn ? dateKey(rule.endOn) : null,
+    );
+    if (due.length === 0) return 0;
+    const { count } = await this.prisma.db.projectExpense.createMany({
+      data: due.map((d) => ({
+        organizationId: rule.organizationId,
+        projectId: rule.projectId,
+        recurringExpenseId: rule.id,
+        spentOn: day(d),
+        category: rule.category,
+        description: rule.description,
+        amount: rule.amount,
+        vendor: rule.vendor,
+        note: rule.note,
+        createdById: rule.createdById,
+      })),
+      skipDuplicates: true,
+    });
+    // Only move on from where we started, so a concurrent run cannot rewind it.
+    await this.prisma.db.recurringExpense.updateMany({
+      where: { id: rule.id, nextOn: rule.nextOn },
+      data: { nextOn: day(next) },
+    });
+    return count;
+  }
+
+  private async findRecurringOrThrow(
+    organizationId: string,
+    projectId: string,
+    ruleId: string,
+  ): Promise<RecurringExpense> {
+    const rule = await this.prisma.db.recurringExpense.findFirst({
+      where: { id: ruleId, organizationId, projectId },
+    });
+    if (!rule) throw new NotFoundException('Không tìm thấy khoản định kỳ');
+    return rule;
   }
 
   private async findOrThrow(

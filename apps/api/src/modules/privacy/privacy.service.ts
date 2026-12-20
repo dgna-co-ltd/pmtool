@@ -178,6 +178,7 @@ export class PrivacyService {
       employees,
       meetings,
       expenses,
+      recurringExpenses,
       activity,
     ] = await Promise.all([
       db.organization.findUniqueOrThrow({ where: { id: organizationId } }),
@@ -229,6 +230,7 @@ export class PrivacyService {
         },
       }),
       db.projectExpense.findMany({ where, orderBy: { spentOn: 'asc' } }),
+      db.recurringExpense.findMany({ where, orderBy: { createdAt: 'asc' } }),
       db.activityLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -290,6 +292,10 @@ export class PrivacyService {
         })),
       })),
       expenses: expenses.map(toExpenseDto),
+      recurringExpenses: recurringExpenses.map((r) => ({
+        ...r,
+        amount: Number(r.amount),
+      })),
       activity,
     };
   }

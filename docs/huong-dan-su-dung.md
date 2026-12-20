@@ -536,6 +536,14 @@ Ghi nhận **các khoản chi thực tế** của từng dự án (đơn vị **
   - **+ Ghi khoản chi** mở form gồm: ngày chi, hạng mục, nội dung, số tiền, nhà cung cấp, số chứng từ/hoá đơn, ghi chú. Hạng mục là một trong: *Nhân sự, Thiết bị, Thuê ngoài, Phần mềm/dịch vụ, Đi lại/công tác, Khác*. Ô số tiền tự thêm dấu chấm phân cách hàng nghìn, và dán *3.500.000* hay *3500000 đ* đều được. Tối đa 999 tỷ cho một khoản.
   - Bảng các khoản chi xếp mới nhất trước, có nút **Sửa**/**Xoá** từng dòng. Có thể lọc theo hạng mục và tìm theo nội dung, nhà cung cấp hoặc số chứng từ (không cần gõ dấu). Khi đang lọc, bảng hiện tổng của các dòng đang lọc.
   - **Xuất CSV** tải đúng các dòng đang hiện ra một tệp mở được bằng Excel.
+- **Khoản định kỳ hàng tháng** (thuê văn phòng, lương, thuê máy chủ, phí thuê bao…): trong form **+ Ghi khoản chi**, tick **Lặp lại hàng tháng**.
+  - **Ngày bắt đầu** quyết định ngày ghi mỗi tháng. Ví dụ bắt đầu ngày 31 thì tháng 4 ghi vào ngày 30, tháng 2 ghi vào ngày 28/29. **Kết thúc** để trống nếu lặp đến khi tự dừng.
+  - Đến ngày, hệ thống **tự ghi một khoản chi thật** vào bảng, gắn nhãn 🔁 *Định kỳ*. Nhờ vậy tổng chi luôn là số đã phát sinh, không gồm các tháng tương lai. Nếu ngày bắt đầu đã qua, các tháng đã đến hạn được ghi ngay khi tạo.
+  - Thẻ **Khoản định kỳ hàng tháng** liệt kê từng khoản với số tiền/tháng, ngày ghi, lần tới, ngày kết thúc, số lần đã ghi và trạng thái *Đang chạy / Tạm dừng / Đã kết thúc*. Ô **Chi tháng này** ghi thêm tổng định kỳ mỗi tháng.
+  - **Sửa** (số tiền, nội dung, hạng mục, nhà cung cấp, ngày kết thúc) chỉ áp dụng cho các tháng **chưa ghi**; khoản đã ghi giữ nguyên và có thể sửa riêng trong bảng. Xoá ngày kết thúc hoặc kéo dài nó thì khoản đã kết thúc chạy lại, các tháng còn thiếu tới hôm nay được ghi bù.
+  - **Tạm dừng**: các tháng trong thời gian dừng **không** được ghi, kể cả sau khi bấm **Tiếp tục**.
+  - **Xoá** khoản định kỳ: dừng hẳn, các khoản chi đã ghi vẫn được giữ.
+  - Khoản định kỳ không có số chứng từ (mỗi tháng một hoá đơn khác nhau). Nhập số chứng từ vào từng khoản đã ghi nếu cần.
 - **Toàn tổ chức:** mục **Tài chính** ở thanh bên. Trang này có tổng chi, chi tháng này, theo hạng mục, theo 12 tháng, và bảng **Theo dự án** (số khoản, lần chi gần nhất, tổng, tỷ trọng). Bấm tên dự án để mở trang tài chính của dự án đó.
 - **Không lộ ra chỗ khác:** khoản chi **không** xuất hiện trong luồng hoạt động, thông báo hay lịch sử thay đổi của dự án, vì những chỗ đó mọi thành viên đều xem được. **Xuất dữ liệu tổ chức** (chỉ Chủ sở hữu/Quản trị viên) có kèm các khoản chi.
-- **Chưa có:** ngân sách và so sánh với ngân sách, doanh thu/thanh toán, tổng hợp theo chương trình, đính kèm ảnh chứng từ, nhiều loại tiền tệ.
+- **Chưa có:** lặp theo tuần/quý/năm, ngân sách và so sánh với ngân sách, doanh thu/thanh toán, tổng hợp theo chương trình, đính kèm ảnh chứng từ, nhiều loại tiền tệ.
