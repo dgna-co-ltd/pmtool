@@ -11,7 +11,10 @@ import {
 } from '@pmtool/api-client';
 import {
   EXPENSE_CATEGORIES,
+  PAYMENT_METHODS,
   type ExpenseCategory,
+  type ExpensePaymentStatus,
+  type PaymentMethod,
   type ExpenseDto,
   type RecurringExpenseDto,
 } from '@pmtool/shared-types';
@@ -44,6 +47,7 @@ export function ExpenseFormModal({
 }) {
   const t = useTranslations('finance.form');
   const tCat = useTranslations('finance.category');
+  const tPay = useTranslations('finance.payment');
   const create = useCreateExpense(orgSlug, projectKey);
   const update = useUpdateExpense(orgSlug, projectKey);
   const createRule = useCreateRecurringExpense(orgSlug, projectKey);
@@ -55,6 +59,8 @@ export function ExpenseFormModal({
   const [vendor, setVendor] = useState('');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState<ExpensePaymentStatus>('PAID');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | ''>('');
   const [monthly, setMonthly] = useState(false);
   const [endOn, setEndOn] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +75,8 @@ export function ExpenseFormModal({
     setVendor(source?.vendor ?? '');
     setReference(expense?.reference ?? '');
     setNote(source?.note ?? '');
+    setPaymentStatus(expense?.paymentStatus ?? 'PAID');
+    setPaymentMethod(source?.paymentMethod ?? '');
     setMonthly(Boolean(rule));
     setEndOn(rule?.endOn ?? '');
     setError(null);
@@ -94,7 +102,15 @@ export function ExpenseFormModal({
       updateRule.mutate(
         {
           ruleId: rule.id,
-          input: { category, description: description.trim(), amount, vendor, note, endOn: endOn || null },
+          input: {
+            category,
+            description: description.trim(),
+            amount,
+            vendor,
+            note,
+            endOn: endOn || null,
+            paymentMethod: paymentMethod || null,
+          },
         },
         done,
       );
@@ -108,6 +124,7 @@ export function ExpenseFormModal({
           amount,
           vendor: vendor || undefined,
           note: note || undefined,
+          paymentMethod: paymentMethod || undefined,
         },
         done,
       );
@@ -115,7 +132,17 @@ export function ExpenseFormModal({
       update.mutate(
         {
           expenseId: expense.id,
-          input: { spentOn, category, description: description.trim(), amount, vendor, reference, note },
+          input: {
+            spentOn,
+            category,
+            description: description.trim(),
+            amount,
+            vendor,
+            reference,
+            note,
+            paymentStatus,
+            paymentMethod: paymentMethod || null,
+          },
         },
         done,
       );
@@ -129,6 +156,8 @@ export function ExpenseFormModal({
           vendor: vendor || undefined,
           reference: reference || undefined,
           note: note || undefined,
+          paymentStatus,
+          paymentMethod: paymentMethod || undefined,
         },
         done,
       );
@@ -224,6 +253,40 @@ export function ExpenseFormModal({
             }}
           />
         </FormField>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Each month's expense is written unpaid, so a recurring expense only carries the method. */}
+          {!monthly && (
+            <FormField label={tPay('status')} htmlFor="expense-payment-status">
+              <Select
+                id="expense-payment-status"
+                value={paymentStatus}
+                onChange={(e) => setPaymentStatus(e.target.value as ExpensePaymentStatus)}
+              >
+                <option value="PAID">{tPay('PAID')}</option>
+                <option value="UNPAID">{tPay('UNPAID')}</option>
+              </Select>
+            </FormField>
+          )}
+          <FormField
+            label={tPay('method')}
+            htmlFor="expense-payment-method"
+            hint={monthly ? tPay('monthlyHint') : undefined}
+          >
+            <Select
+              id="expense-payment-method"
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod | '')}
+            >
+              <option value="">{tPay('methodNone')}</option>
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {tPay(`methods.${m}`)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField label={t('vendor')} htmlFor="expense-vendor">

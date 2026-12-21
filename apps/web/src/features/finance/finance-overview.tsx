@@ -40,7 +40,15 @@ function FinanceOverviewView({ orgSlug }: { orgSlug: string }) {
             data.recurringMonthly ? t('recurring.perMonthSub', { amount: formatVnd(data.recurringMonthly) }) : undefined
           }
         />
-        <StatCard label={t('count')} amount={String(data.count)} />
+        <StatCard
+          label={t('count')}
+          amount={String(data.count)}
+          sub={
+            data.unpaidCount
+              ? t('payment.unpaidSub', { count: data.unpaidCount, amount: formatVnd(data.unpaidTotal) })
+              : undefined
+          }
+        />
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">

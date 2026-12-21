@@ -2341,6 +2341,8 @@
       "category": "Hạng mục",
       "description": "Nội dung",
       "amount": "Số tiền (VND)",
+      "paymentStatus": "Trạng thái thanh toán",
+      "paymentMethod": "Hình thức thanh toán",
       "vendor": "Nhà cung cấp",
       "reference": "Số chứng từ",
       "note": "Ghi chú"
@@ -2432,6 +2434,28 @@
       "deleteConfirm": "Xoá khoản định kỳ “{description}”? Các khoản chi đã ghi vẫn được giữ lại.",
       "deleted": "Đã xoá khoản định kỳ",
       "error": "Có lỗi xảy ra, vui lòng thử lại"
+    },
+    "payment": {
+      "status": "Trạng thái thanh toán",
+      "PAID": "Đã thanh toán",
+      "UNPAID": "Chưa thanh toán",
+      "paidShort": "Đã TT",
+      "unpaidShort": "Chưa TT",
+      "markPaid": "Đánh dấu đã thanh toán",
+      "markUnpaid": "Đánh dấu chưa thanh toán",
+      "method": "Hình thức thanh toán",
+      "methodNone": "— Chưa chọn —",
+      "methods": {
+        "CASH": "Tiền mặt",
+        "BANK_TRANSFER": "Chuyển khoản",
+        "CARD": "Thẻ",
+        "E_WALLET": "Ví điện tử",
+        "OTHER": "Khác"
+      },
+      "monthlyHint": "Mỗi tháng ghi vào ở trạng thái Chưa thanh toán.",
+      "filter": "Lọc theo trạng thái thanh toán",
+      "all": "Mọi trạng thái TT",
+      "unpaidSub": "{count} khoản chưa thanh toán · {amount}"
     }
   }
 }

@@ -38,6 +38,30 @@ test('recording, editing, filtering and deleting project expenses, rolled up on 
   await expect(table).toContainText('Công ty ABC');
   await expect(page.getByText('3.512.500.000 ₫').first()).toBeVisible();
 
+  // Payment: recorded expenses default to paid; one recorded as owed by bank transfer, then settled from the list.
+  await expect(table.getByRole('button', { name: /^Đánh dấu chưa thanh toán:/ })).toHaveCount(2);
+  await page.getByRole('button', { name: '+ Ghi khoản chi' }).click();
+  const owed = page.getByRole('dialog');
+  await owed.getByLabel('Nội dung').fill('Tư vấn bảo mật');
+  await owed.getByLabel('Số tiền (VND)').fill('8000000');
+  await owed.getByLabel('Trạng thái thanh toán').selectOption({ label: 'Chưa thanh toán' });
+  await owed.getByLabel('Hình thức thanh toán').selectOption({ label: 'Chuyển khoản' });
+  await owed.getByRole('button', { name: 'Ghi khoản chi' }).click();
+  await expect(owed).toBeHidden();
+  const owedRow = table.getByRole('row').filter({ hasText: 'Tư vấn bảo mật' });
+  await expect(owedRow).toContainText('Chuyển khoản');
+  await expect(owedRow).toContainText('Chưa TT');
+  await expect(page.getByText('1 khoản chưa thanh toán · 8.000.000 ₫')).toBeVisible();
+  await page.getByLabel('Lọc theo trạng thái thanh toán').selectOption({ label: 'Chưa thanh toán' });
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await page.getByLabel('Lọc theo trạng thái thanh toán').selectOption({ label: 'Mọi trạng thái TT' });
+  await owedRow.getByRole('button', { name: 'Đánh dấu đã thanh toán: Tư vấn bảo mật' }).click();
+  await expect(owedRow).toContainText('Đã TT');
+  await expect(page.getByText(/khoản chưa thanh toán/)).toHaveCount(0);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Xoá: Tư vấn bảo mật' }).click();
+  await expect(table.getByRole('row')).toHaveCount(3);
+
   // Edit the amount.
   await page.getByRole('button', { name: 'Sửa: Thuê đội phát triển' }).click();
   const edit = page.getByRole('dialog');
@@ -111,6 +135,7 @@ test('a monthly recurring expense records the months already due, can be paused,
   const table = page.getByRole('table');
   await expect(table.getByRole('row').filter({ hasText: 'Thuê văn phòng' })).toHaveCount(3);
   await expect(table.getByText('🔁 Định kỳ')).toHaveCount(3);
+  await expect(table.getByRole('button', { name: /^Đánh dấu đã thanh toán: Thuê văn phòng/ })).toHaveCount(3);
   await expect(page.getByText('Định kỳ: 10.000.000 ₫/tháng')).toBeVisible();
 
   // Pause, then edit the amount for future months.

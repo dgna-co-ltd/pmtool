@@ -2341,6 +2341,8 @@
       "category": "Category",
       "description": "Description",
       "amount": "Amount (VND)",
+      "paymentStatus": "Payment status",
+      "paymentMethod": "Payment method",
       "vendor": "Vendor",
       "reference": "Reference",
       "note": "Note"
@@ -2432,6 +2434,28 @@
       "deleteConfirm": "Delete the recurring expense “{description}”? Expenses already recorded are kept.",
       "deleted": "Recurring expense deleted",
       "error": "Something went wrong, please try again"
+    },
+    "payment": {
+      "status": "Payment status",
+      "PAID": "Paid",
+      "UNPAID": "Unpaid",
+      "paidShort": "Paid",
+      "unpaidShort": "Unpaid",
+      "markPaid": "Mark as paid",
+      "markUnpaid": "Mark as unpaid",
+      "method": "Payment method",
+      "methodNone": "— Not set —",
+      "methods": {
+        "CASH": "Cash",
+        "BANK_TRANSFER": "Bank transfer",
+        "CARD": "Card",
+        "E_WALLET": "E-wallet",
+        "OTHER": "Other"
+      },
+      "monthlyHint": "Each month's expense is recorded as unpaid.",
+      "filter": "Filter by payment status",
+      "all": "Any payment status",
+      "unpaidSub": "{count, plural, one {# unpaid} other {# unpaid}} · {amount}"
     }
   }
 }

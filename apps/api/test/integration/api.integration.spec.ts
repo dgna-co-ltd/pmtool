@@ -6765,3 +6765,115 @@ describe('Recurring monthly expenses', () => {
       .expect(404);
   });
 });
+
+describe('Expense payment status and method', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it('defaults to paid, can be flipped, totals the unpaid, and recurring months start unpaid with the rule method', async () => {
+    const owner = await registerUser('Payment Owner');
+    const org = await createOrg(owner.accessToken, 'Payment Org');
+    await createProject(owner.accessToken, org.slug, 'PAY');
+    const base = `${API_PREFIX}/organizations/${org.slug}/projects/PAY`;
+    const today = vnDateKey();
+
+    const paid = await http()
+      .post(`${base}/expenses`)
+      .set(asUser(owner))
+      .send({
+        spentOn: today,
+        category: 'SOFTWARE',
+        description: 'Bản quyền',
+        amount: 2_000_000,
+      })
+      .expect(201);
+    expect(paid.body.data).toMatchObject({
+      paymentStatus: 'PAID',
+      paymentMethod: null,
+    });
+
+    const owed = await http()
+      .post(`${base}/expenses`)
+      .set(asUser(owner))
+      .send({
+        spentOn: today,
+        category: 'OUTSOURCING',
+        description: 'Thuê ngoài',
+        amount: 5_000_000,
+        paymentStatus: 'UNPAID',
+        paymentMethod: 'BANK_TRANSFER',
+      })
+      .expect(201);
+    expect(owed.body.data).toMatchObject({
+      paymentStatus: 'UNPAID',
+      paymentMethod: 'BANK_TRANSFER',
+    });
+    await http()
+      .post(`${base}/expenses`)
+      .set(asUser(owner))
+      .send({
+        spentOn: today,
+        category: 'OTHER',
+        description: 'x',
+        amount: 1,
+        paymentMethod: 'CHEQUE',
+      })
+      .expect(400);
+
+    const rule = await http()
+      .post(`${base}/recurring-expenses`)
+      .set(asUser(owner))
+      .send({
+        startOn: today,
+        category: 'OTHER',
+        description: 'Thuê văn phòng',
+        amount: 3_000_000,
+        paymentMethod: 'CASH',
+      })
+      .expect(201);
+    expect(rule.body.data.paymentMethod).toBe('CASH');
+    const written = (
+      await http().get(`${base}/expenses`).set(asUser(owner)).expect(200)
+    ).body.data.find(
+      (e: { recurringExpenseId: string | null }) =>
+        e.recurringExpenseId === rule.body.data.id,
+    );
+    expect(written).toMatchObject({
+      paymentStatus: 'UNPAID',
+      paymentMethod: 'CASH',
+    });
+
+    const overview = async () =>
+      (
+        await http()
+          .get(`${API_PREFIX}/organizations/${org.slug}/finance/overview`)
+          .set(asUser(owner))
+          .expect(200)
+      ).body.data;
+    expect(await overview()).toMatchObject({
+      unpaidTotal: 8_000_000,
+      unpaidCount: 2,
+    });
+
+    const settled = await http()
+      .patch(`${base}/expenses/${owed.body.data.id}`)
+      .set(asUser(owner))
+      .send({ paymentStatus: 'PAID' })
+      .expect(200);
+    expect(settled.body.data).toMatchObject({
+      paymentStatus: 'PAID',
+      paymentMethod: 'BANK_TRANSFER',
+    });
+    await http()
+      .patch(`${base}/expenses/${owed.body.data.id}`)
+      .set(asUser(owner))
+      .send({ paymentMethod: null })
+      .expect(200);
+    expect(await overview()).toMatchObject({
+      unpaidTotal: 3_000_000,
+      unpaidCount: 1,
+    });
+  });
+});

@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { EXPENSE_CATEGORIES, PROJECT_STATUSES } from '../common/enums';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_PAYMENT_STATUSES,
+  PAYMENT_METHODS,
+  PROJECT_STATUSES,
+} from '../common/enums';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
 /** Whole dong. Capped well below Number.MAX_SAFE_INTEGER so totals stay exact in JSON. */
@@ -17,6 +22,9 @@ export const createExpenseSchema = z.object({
   vendor: z.string().trim().max(200).optional(),
   reference: z.string().trim().max(100).optional(),
   note: z.string().max(2000).optional(),
+  /** Defaults to paid: most expenses are recorded once settled. */
+  paymentStatus: z.enum(EXPENSE_PAYMENT_STATUSES).optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
 });
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 
@@ -28,6 +36,8 @@ export const updateExpenseSchema = z.object({
   vendor: z.string().trim().max(200).nullable().optional(),
   reference: z.string().trim().max(100).nullable().optional(),
   note: z.string().max(2000).nullable().optional(),
+  paymentStatus: z.enum(EXPENSE_PAYMENT_STATUSES).optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullable().optional(),
 });
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 
@@ -41,6 +51,8 @@ export const expenseSchema = z.object({
   vendor: z.string().nullable(),
   reference: z.string().nullable(),
   note: z.string().nullable(),
+  paymentStatus: z.enum(EXPENSE_PAYMENT_STATUSES),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullable(),
   /** The monthly recurring expense that wrote this one, if any. */
   recurringExpenseId: z.string().nullable(),
   createdById: z.string(),
@@ -55,6 +67,9 @@ export const financeOverviewSchema = z.object({
   count: z.number(),
   /** What the running (not paused, not ended) monthly recurring expenses add up to per month. */
   recurringMonthly: z.number(),
+  /** Expenses still marked unpaid. */
+  unpaidTotal: z.number(),
+  unpaidCount: z.number(),
   byCategory: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), total: z.number() })),
   /** Last 12 calendar months including the current one, oldest first; months without spending are 0. */
   byMonth: z.array(z.object({ month: z.string(), total: z.number() })),
@@ -86,6 +101,8 @@ export const createRecurringExpenseSchema = z
     amount,
     vendor: z.string().trim().max(200).optional(),
     note: z.string().max(2000).optional(),
+    /** Copied onto each expense written; those start out unpaid. */
+    paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   })
   .refine((v) => !v.endOn || v.endOn >= v.startOn, {
     message: 'Ngày kết thúc phải sau ngày bắt đầu',
@@ -100,6 +117,7 @@ export const updateRecurringExpenseSchema = z.object({
   amount: amount.optional(),
   vendor: z.string().trim().max(200).nullable().optional(),
   note: z.string().max(2000).nullable().optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullable().optional(),
   endOn: isoDate.nullable().optional(),
   /** Paused months are skipped, not written later on resume. */
   paused: z.boolean().optional(),
@@ -116,6 +134,7 @@ export const recurringExpenseSchema = z.object({
   amount: z.number(),
   vendor: z.string().nullable(),
   note: z.string().nullable(),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullable(),
   startOn: isoDate,
   endOn: isoDate.nullable(),
   nextOn: isoDate,

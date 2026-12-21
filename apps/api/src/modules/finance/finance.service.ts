@@ -68,6 +68,8 @@ export class FinanceService {
         vendor: text(input.vendor),
         reference: text(input.reference),
         note: text(input.note),
+        paymentStatus: input.paymentStatus ?? 'PAID',
+        paymentMethod: input.paymentMethod ?? null,
         createdById: userId,
       },
     });
@@ -90,6 +92,8 @@ export class FinanceService {
         vendor: text(input.vendor),
         reference: text(input.reference),
         note: text(input.note),
+        paymentStatus: input.paymentStatus,
+        paymentMethod: input.paymentMethod,
       },
     });
   }
@@ -122,7 +126,7 @@ export class FinanceService {
     await this.materializeDue({ organizationId }, now);
     const months = lastTwelveMonths(vnDateKey(now));
 
-    const [perProject, perCategory, recent, rules] = await Promise.all([
+    const [perProject, perCategory, recent, rules, unpaid] = await Promise.all([
       this.prisma.db.projectExpense.groupBy({
         by: ['projectId'],
         where,
@@ -142,6 +146,11 @@ export class FinanceService {
       this.prisma.db.recurringExpense.findMany({
         where: { ...where, paused: false },
         select: { amount: true, paused: true, endOn: true, nextOn: true },
+      }),
+      this.prisma.db.projectExpense.aggregate({
+        where: { ...where, paymentStatus: 'UNPAID' },
+        _sum: { amount: true },
+        _count: { _all: true },
       }),
     ]);
 
@@ -186,6 +195,8 @@ export class FinanceService {
       recurringMonthly: rules
         .filter((r) => recurringStatus(r) === 'ACTIVE')
         .reduce((s, r) => s + Number(r.amount), 0),
+      unpaidTotal: Number(unpaid._sum.amount ?? 0),
+      unpaidCount: unpaid._count._all,
       byCategory: EXPENSE_CATEGORIES.map((category) => ({
         category,
         total: categoryTotals.get(category) ?? 0,
@@ -247,6 +258,7 @@ export class FinanceService {
         amount: BigInt(input.amount),
         vendor: text(input.vendor),
         note: text(input.note),
+        paymentMethod: input.paymentMethod ?? null,
         startOn: day(input.startOn),
         endOn: input.endOn ? day(input.endOn) : null,
         nextOn: day(input.startOn),
@@ -294,6 +306,7 @@ export class FinanceService {
         amount: input.amount !== undefined ? BigInt(input.amount) : undefined,
         vendor: text(input.vendor),
         note: text(input.note),
+        paymentMethod: input.paymentMethod,
         endOn,
         paused: input.paused,
         nextOn,
@@ -365,6 +378,8 @@ export class FinanceService {
         amount: rule.amount,
         vendor: rule.vendor,
         note: rule.note,
+        paymentStatus: 'UNPAID' as const,
+        paymentMethod: rule.paymentMethod,
         createdById: rule.createdById,
       })),
       skipDuplicates: true,

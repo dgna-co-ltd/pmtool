@@ -8,11 +8,13 @@ import {
   useOrganizationMembers,
   useProjectExpenses,
   useRecurringExpenses,
+  useUpdateExpense,
   useUpdateRecurringExpense,
 } from '@pmtool/api-client';
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
+  type ExpensePaymentStatus,
   type ExpenseDto,
   type RecurringExpenseDto,
 } from '@pmtool/shared-types';
@@ -51,11 +53,14 @@ export function ProjectFinance({ orgSlug, projectKey }: { orgSlug: string; proje
 function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectKey: string }) {
   const t = useTranslations('finance');
   const tCat = useTranslations('finance.category');
+  const tPay = useTranslations('finance.payment');
   const toast = useToast();
   const { data: expenses, isLoading } = useProjectExpenses(orgSlug, projectKey);
   const { data: members } = useOrganizationMembers(orgSlug);
   const remove = useDeleteExpense(orgSlug, projectKey);
+  const updateExpense = useUpdateExpense(orgSlug, projectKey);
   const [category, setCategory] = useState<ExpenseCategory | ''>('');
+  const [payment, setPayment] = useState<ExpensePaymentStatus | ''>('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<ExpenseDto | undefined>();
   const [editingRule, setEditingRule] = useState<RecurringExpenseDto | undefined>();
@@ -68,6 +73,8 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
 
   const thisMonth = monthKey(new Date());
   const total = all.reduce((s, e) => s + e.amount, 0);
+  const unpaid = all.filter((e) => e.paymentStatus === 'UNPAID');
+  const unpaidTotal = unpaid.reduce((s, e) => s + e.amount, 0);
   const monthTotal = all.filter((e) => e.spentOn.startsWith(thisMonth)).reduce((s, e) => s + e.amount, 0);
   const byCategory = EXPENSE_CATEGORIES.map((c) => ({
     category: c,
@@ -85,12 +92,13 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
     const words = fold(query).split(/\s+/).filter(Boolean);
     return all.filter((e) => {
       if (category && e.category !== category) return false;
+      if (payment && e.paymentStatus !== payment) return false;
       const text = fold(`${e.description} ${e.vendor ?? ''} ${e.reference ?? ''} ${e.note ?? ''}`);
       return words.every((w) => text.includes(w));
     });
-  }, [all, category, query]);
+  }, [all, category, payment, query]);
   const shownTotal = shown.reduce((s, e) => s + e.amount, 0);
-  const filtered = Boolean(category || query.trim());
+  const filtered = Boolean(category || payment || query.trim());
 
   const openCreate = () => {
     setEditing(undefined);
@@ -100,8 +108,19 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
   const exportCsv = () => {
     const csv = expensesCsv(
       shown,
-      ['spentOn', 'category', 'description', 'amount', 'vendor', 'reference', 'note'].map((h) => t(`csv.${h}`)),
+      [
+        'spentOn',
+        'category',
+        'description',
+        'amount',
+        'paymentStatus',
+        'paymentMethod',
+        'vendor',
+        'reference',
+        'note',
+      ].map((h) => t(`csv.${h}`)),
       (c) => tCat(c),
+      (e) => [tPay(e.paymentStatus), e.paymentMethod ? tPay(`methods.${e.paymentMethod}`) : ''],
     );
     downloadFile(`chi-phi-${projectKey}-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
   };
@@ -128,7 +147,11 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
           amount={monthTotal}
           sub={recurringMonthly ? t('recurring.perMonthSub', { amount: formatVnd(recurringMonthly) }) : undefined}
         />
-        <StatCard label={t('count')} amount={String(all.length)} />
+        <StatCard
+          label={t('count')}
+          amount={String(all.length)}
+          sub={unpaid.length ? tPay('unpaidSub', { count: unpaid.length, amount: formatVnd(unpaidTotal) }) : undefined}
+        />
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -162,6 +185,16 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
               {tCat(c)}
             </option>
           ))}
+        </Select>
+        <Select
+          aria-label={tPay('filter')}
+          value={payment}
+          onChange={(e) => setPayment(e.target.value as ExpensePaymentStatus | '')}
+          className="w-44"
+        >
+          <option value="">{tPay('all')}</option>
+          <option value="UNPAID">{tPay('UNPAID')}</option>
+          <option value="PAID">{tPay('PAID')}</option>
         </Select>
         <Input
           type="search"
@@ -208,15 +241,35 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
                         🔁 {t('recurring.badge')}
                       </Badge>
                     )}
-                    {(e.vendor || e.reference) && (
+                    {(e.vendor || e.reference || e.paymentMethod) && (
                       <span className="block text-xs text-ink-muted">
-                        {[e.vendor, e.reference && `${t('referenceShort')} ${e.reference}`].filter(Boolean).join(' · ')}
+                        {[
+                          e.vendor,
+                          e.reference && `${t('referenceShort')} ${e.reference}`,
+                          e.paymentMethod && tPay(`methods.${e.paymentMethod}`),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     )}
                     {e.note && <span className="block whitespace-pre-line text-xs text-ink-secondary">{e.note}</span>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">
                     {formatVnd(e.amount)}
+                    <PaymentToggle
+                      status={e.paymentStatus}
+                      label={e.description}
+                      disabled={updateExpense.isPending}
+                      onToggle={() =>
+                        updateExpense.mutate(
+                          {
+                            expenseId: e.id,
+                            input: { paymentStatus: e.paymentStatus === 'PAID' ? 'UNPAID' : 'PAID' },
+                          },
+                          { onError: () => toast.error(t('form.error')) },
+                        )
+                      }
+                    />
                   </TableCell>
                   <TableCell className="text-sm text-ink-secondary">{names.get(e.createdById) || '—'}</TableCell>
                   <TableCell>
@@ -266,6 +319,37 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
         rule={editingRule}
       />
     </div>
+  );
+}
+
+/** A dot and a short word under the amount; clicking flips paid ⇄ unpaid. */
+function PaymentToggle({
+  status,
+  label,
+  disabled,
+  onToggle,
+}: {
+  status: ExpensePaymentStatus;
+  label: string;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations('finance.payment');
+  const paid = status === 'PAID';
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onToggle}
+      title={paid ? t('markUnpaid') : t('markPaid')}
+      aria-label={`${paid ? t('markUnpaid') : t('markPaid')}: ${label}`}
+      className={`mt-0.5 flex w-full items-center justify-end gap-1.5 text-xs font-normal hover:underline disabled:opacity-60 ${
+        paid ? 'text-ink-muted' : 'text-warning'
+      }`}
+    >
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${paid ? 'bg-success' : 'bg-warning'}`} />
+      {t(paid ? 'paidShort' : 'unpaidShort')}
+    </button>
   );
 }
 

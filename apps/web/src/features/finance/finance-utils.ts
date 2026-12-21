@@ -51,9 +51,12 @@ export function expensesCsv(
   rows: ExpenseDto[],
   headers: string[],
   categoryLabel: (c: ExpenseDto['category']) => string,
+  paymentLabel: (e: ExpenseDto) => [string, string],
 ): string {
   const lines = rows.map((e) =>
-    [e.spentOn, categoryLabel(e.category), e.description, e.amount, e.vendor, e.reference, e.note].map(cell).join(','),
+    [e.spentOn, categoryLabel(e.category), e.description, e.amount, ...paymentLabel(e), e.vendor, e.reference, e.note]
+      .map(cell)
+      .join(','),
   );
   return `﻿${[headers.map(cell).join(','), ...lines].join('\n')}\n`;
 }

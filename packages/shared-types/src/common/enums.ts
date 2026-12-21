@@ -113,6 +113,12 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
+export const EXPENSE_PAYMENT_STATUSES = ['PAID', 'UNPAID'] as const;
+export type ExpensePaymentStatus = (typeof EXPENSE_PAYMENT_STATUSES)[number];
+
+export const PAYMENT_METHODS = ['CASH', 'BANK_TRANSFER', 'CARD', 'E_WALLET', 'OTHER'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export const DEPENDENCY_TYPES = [
   'FINISH_TO_START',
   'START_TO_START',
