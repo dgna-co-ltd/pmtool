@@ -2347,14 +2347,6 @@
       "reference": "Số chứng từ",
       "note": "Ghi chú"
     },
-    "category": {
-      "LABOR": "Nhân sự",
-      "EQUIPMENT": "Thiết bị",
-      "OUTSOURCING": "Thuê ngoài",
-      "SOFTWARE": "Phần mềm, dịch vụ",
-      "TRAVEL": "Đi lại, công tác",
-      "OTHER": "Khác"
-    },
     "noAccess": {
       "title": "Bạn không có quyền xem tài chính",
       "body": "Phần tài chính chỉ dành cho Owner, Admin và người được cấp quyền. Liên hệ quản trị viên tổ chức nếu bạn cần xem."
@@ -2406,7 +2398,8 @@
       "schedule": "Lịch lặp",
       "scheduleText": "Ngày {day} hàng tháng, từ {start}",
       "endBeforeStart": "Ngày kết thúc phải sau ngày bắt đầu",
-      "ruleEditNote": "Thay đổi chỉ áp dụng cho các tháng chưa ghi; các khoản đã ghi giữ nguyên (sửa từng khoản trong bảng nếu cần)."
+      "ruleEditNote": "Thay đổi chỉ áp dụng cho các tháng chưa ghi; các khoản đã ghi giữ nguyên (sửa từng khoản trong bảng nếu cần).",
+      "categoryRequired": "Vui lòng chọn hạng mục"
     },
     "recurring": {
       "title": "Khoản định kỳ hàng tháng",
@@ -2456,6 +2449,29 @@
       "filter": "Lọc theo trạng thái thanh toán",
       "all": "Mọi trạng thái TT",
       "unpaidSub": "{count} khoản chưa thanh toán · {amount}"
+    },
+    "categories": {
+      "title": "Hạng mục chi phí",
+      "subtitle": "Danh sách hạng mục dùng khi ghi khoản chi của mọi dự án. Hạng mục đang có khoản chi thì không xoá được, chỉ ẩn được: hạng mục ẩn không còn trong danh sách chọn, nhưng các khoản chi cũ vẫn giữ nguyên.",
+      "manage": "Quản lý hạng mục",
+      "usage": "{count} khoản chi",
+      "unused": "chưa dùng",
+      "archived": "Đã ẩn",
+      "moveUp": "Lên trên",
+      "moveDown": "Xuống dưới",
+      "rename": "Đổi tên",
+      "archive": "Ẩn",
+      "unarchive": "Hiện lại",
+      "archiveHint": "Ẩn khỏi danh sách chọn; các khoản chi cũ vẫn giữ hạng mục này",
+      "delete": "Xoá",
+      "deleteUsedHint": "Đang có khoản chi dùng hạng mục này. Hãy ẩn thay vì xoá.",
+      "deleteConfirm": "Xoá hạng mục “{name}”?",
+      "newName": "Tên hạng mục",
+      "newPlaceholder": "VD: Marketing",
+      "add": "Thêm hạng mục",
+      "save": "Lưu",
+      "cancel": "Huỷ",
+      "error": "Có lỗi xảy ra, vui lòng thử lại"
     }
   }
 }

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ProjectGuard } from '../../common/guards/project.guard';
+import { FinanceCategoriesService } from './finance-categories.service';
 import {
+  FinanceCategoriesController,
   FinanceOverviewController,
   ProjectExpensesController,
   RecurringExpensesController,
@@ -12,7 +14,8 @@ import { FinanceService } from './finance.service';
     ProjectExpensesController,
     RecurringExpensesController,
     FinanceOverviewController,
+    FinanceCategoriesController,
   ],
-  providers: [FinanceService, ProjectGuard],
+  providers: [FinanceService, FinanceCategoriesService, ProjectGuard],
 })
 export class FinanceModule {}

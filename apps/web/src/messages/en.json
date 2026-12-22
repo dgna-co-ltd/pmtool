@@ -2347,14 +2347,6 @@
       "reference": "Reference",
       "note": "Note"
     },
-    "category": {
-      "LABOR": "Labor",
-      "EQUIPMENT": "Equipment",
-      "OUTSOURCING": "Outsourcing",
-      "SOFTWARE": "Software & services",
-      "TRAVEL": "Travel",
-      "OTHER": "Other"
-    },
     "noAccess": {
       "title": "You don't have access to finances",
       "body": "Finances are only for owners, admins and people granted finance access. Ask an organization admin if you need it."
@@ -2406,7 +2398,8 @@
       "schedule": "Schedule",
       "scheduleText": "Day {day} of every month, from {start}",
       "endBeforeStart": "The end date must be after the start date",
-      "ruleEditNote": "Changes apply to months not yet recorded; recorded expenses stay as they are (edit them in the table if needed)."
+      "ruleEditNote": "Changes apply to months not yet recorded; recorded expenses stay as they are (edit them in the table if needed).",
+      "categoryRequired": "Please choose a category"
     },
     "recurring": {
       "title": "Monthly recurring expenses",
@@ -2456,6 +2449,29 @@
       "filter": "Filter by payment status",
       "all": "Any payment status",
       "unpaidSub": "{count, plural, one {# unpaid} other {# unpaid}} · {amount}"
+    },
+    "categories": {
+      "title": "Expense categories",
+      "subtitle": "The categories used when recording expenses in every project. A category that has expenses cannot be deleted, only hidden: hidden categories leave the pickers, but past expenses keep them.",
+      "manage": "Manage categories",
+      "usage": "{count, plural, one {# expense} other {# expenses}}",
+      "unused": "unused",
+      "archived": "Hidden",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "rename": "Rename",
+      "archive": "Hide",
+      "unarchive": "Show again",
+      "archiveHint": "Remove from the pickers; past expenses keep this category",
+      "delete": "Delete",
+      "deleteUsedHint": "Expenses use this category. Hide it instead.",
+      "deleteConfirm": "Delete the category “{name}”?",
+      "newName": "Category name",
+      "newPlaceholder": "e.g. Marketing",
+      "add": "Add category",
+      "save": "Save",
+      "cancel": "Cancel",
+      "error": "Something went wrong, please try again"
     }
   }
 }

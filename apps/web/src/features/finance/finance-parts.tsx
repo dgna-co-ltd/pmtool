@@ -1,7 +1,6 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import type { ExpenseCategory } from '@pmtool/shared-types';
 import { Card } from '@pmtool/ui';
 import { formatVnd, formatVndShort } from './finance-utils';
 
@@ -32,7 +31,7 @@ export function StatCard({ label, amount, sub }: { label: string; amount: number
 }
 
 /** Spending per category as labelled horizontal bars, largest first. */
-export function CategoryBreakdown({ rows }: { rows: { category: ExpenseCategory; total: number }[] }) {
+export function CategoryBreakdown({ rows }: { rows: { categoryId: string; name: string; total: number }[] }) {
   const t = useTranslations('finance');
   const sorted = [...rows].filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   const total = sorted.reduce((s, r) => s + r.total, 0);
@@ -46,9 +45,9 @@ export function CategoryBreakdown({ rows }: { rows: { category: ExpenseCategory;
           {sorted.map((r) => {
             const pct = total ? (r.total / total) * 100 : 0;
             return (
-              <li key={r.category}>
+              <li key={r.categoryId}>
                 <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="text-ink-primary">{t(`category.${r.category}`)}</span>
+                  <span className="text-ink-primary">{r.name}</span>
                   <span className="tabular-nums text-ink-secondary">
                     {formatVnd(r.total)} · {Math.round(pct)}%
                   </span>

@@ -131,6 +131,7 @@ model Organization {
   meetingAttendees  MeetingAttendee[]
   projectExpenses   ProjectExpense[]
   recurringExpenses RecurringExpense[]
+  financeCategories FinanceCategory[]
 
   @@map("organizations")
 }
@@ -1405,15 +1406,6 @@ model MeetingAttendee {
   @@map("meeting_attendees")
 }
 
-enum ExpenseCategory {
-  LABOR
-  EQUIPMENT
-  OUTSOURCING
-  SOFTWARE
-  TRAVEL
-  OTHER
-}
-
 /// An actual cost spent on a project, in whole Vietnamese dong. Visible only to owners, admins and members
 /// granted finance access (Membership.financeAccess) — deliberately kept out of the activity feed and history.
 enum ExpensePaymentStatus {
@@ -1429,12 +1421,32 @@ enum PaymentMethod {
   OTHER
 }
 
+/// An organization's own list of expense categories, managed by its Owners and Admins.
+model FinanceCategory {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  position       Int      @default(0)
+  /// Hidden from the pickers; expenses already in it keep it.
+  archived       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  expenses          ProjectExpense[]
+  recurringExpenses RecurringExpense[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("finance_categories")
+}
+
 model ProjectExpense {
   id                 String               @id @default(cuid())
   organizationId     String
   projectId          String
   spentOn            DateTime             @db.Date
-  category           ExpenseCategory
+  categoryId         String
   description        String
   amount             BigInt
   vendor             String?
@@ -1450,11 +1462,14 @@ model ProjectExpense {
 
   organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// NoAction (not Restrict) so deleting the organization can cascade through both tables.
+  category         FinanceCategory   @relation(fields: [categoryId], references: [id], onDelete: NoAction)
   recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
 
   @@unique([recurringExpenseId, spentOn])
   @@index([organizationId])
   @@index([projectId, spentOn])
+  @@index([categoryId])
   @@map("project_expenses")
 }
 
@@ -1462,32 +1477,34 @@ model ProjectExpense {
 /// written (FinanceService.materialize, run daily and before every finance read), so totals stay actual spending.
 /// Due day = the start date's day of month, clamped to the month's last day (31 → 30 Apr, 28/29 Feb).
 model RecurringExpense {
-  id             String          @id @default(cuid())
+  id             String         @id @default(cuid())
   organizationId String
   projectId      String
-  category       ExpenseCategory
+  categoryId     String
   description    String
   amount         BigInt
   vendor         String?
   note           String?
   /// Copied onto each expense it writes; those start out unpaid.
   paymentMethod  PaymentMethod?
-  startOn        DateTime        @db.Date
+  startOn        DateTime       @db.Date
   /// Last day an occurrence may fall on (inclusive); null = no end.
-  endOn          DateTime?       @db.Date
+  endOn          DateTime?      @db.Date
   /// Next occurrence still to write. Past endOn means the rule has ended (extending endOn revives it).
-  nextOn         DateTime        @db.Date
-  paused         Boolean         @default(false)
+  nextOn         DateTime       @db.Date
+  paused         Boolean        @default(false)
   createdById    String
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category     FinanceCategory  @relation(fields: [categoryId], references: [id], onDelete: NoAction)
   expenses     ProjectExpense[]
 
   @@index([organizationId])
   @@index([projectId])
   @@index([nextOn])
+  @@index([categoryId])
   @@map("recurring_expenses")
 }

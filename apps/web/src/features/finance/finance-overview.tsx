@@ -5,7 +5,7 @@ import { useFinanceOverview } from '@pmtool/api-client';
 import { Card, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@pmtool/ui';
 import { Link } from '../../i18n/navigation';
 import { CategoryBreakdown, MonthlyChart, NoFinanceAccess, StatCard } from './finance-parts';
-import { formatDay, formatVnd, useFinanceAccess } from './finance-utils';
+import { formatDay, formatVnd, useCanManageFinanceCategories, useFinanceAccess } from './finance-utils';
 
 /** Organization-wide spending across every project the viewer can see. */
 export function FinanceOverview({ orgSlug }: { orgSlug: string }) {
@@ -19,13 +19,26 @@ function FinanceOverviewView({ orgSlug }: { orgSlug: string }) {
   const t = useTranslations('finance');
   const tStatus = useTranslations('projects.status');
   const { data, isLoading } = useFinanceOverview(orgSlug);
+  const canManage = useCanManageFinanceCategories(orgSlug);
   if (isLoading || !data) return null;
   const thisMonth = data.byMonth.at(-1)?.total ?? 0;
 
   return (
     <div>
-      <h1 className="text-lg font-semibold text-ink-primary">{t('overview.title')}</h1>
-      <p className="text-sm text-ink-secondary">{t('overview.subtitle')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold text-ink-primary">{t('overview.title')}</h1>
+          <p className="text-sm text-ink-secondary">{t('overview.subtitle')}</p>
+        </div>
+        {canManage && (
+          <Link
+            href={`/${orgSlug}/settings#finance-categories`}
+            className="text-sm font-medium text-action-primary hover:underline"
+          >
+            {t('categories.manage')}
+          </Link>
+        )}
+      </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard

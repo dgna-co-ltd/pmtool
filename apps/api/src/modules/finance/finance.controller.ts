@@ -13,6 +13,13 @@ import { Project } from '@prisma/client';
 import {
   CreateExpenseInput,
   createExpenseSchema,
+  CreateFinanceCategoryInput,
+  createFinanceCategorySchema,
+  FinanceCategoryDto,
+  ReorderFinanceCategoriesInput,
+  reorderFinanceCategoriesSchema,
+  UpdateFinanceCategoryInput,
+  updateFinanceCategorySchema,
   CreateRecurringExpenseInput,
   createRecurringExpenseSchema,
   RecurringExpenseDto,
@@ -25,6 +32,8 @@ import {
 } from '@pmtool/shared-types';
 import { OrgMembershipGuard } from '../../common/guards/org-membership.guard';
 import { ProjectGuard } from '../../common/guards/project.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import {
   CurrentOrg,
   CurrentOrgContext,
@@ -35,6 +44,7 @@ import { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { FinanceAccessGuard } from './finance-access.guard';
 import { FinanceService } from './finance.service';
+import { FinanceCategoriesService } from './finance-categories.service';
 import { toExpenseDto, toRecurringExpenseDto } from './finance.mapper';
 
 // No @LogActivity on purpose: the activity feed is visible to every member, and amounts must not leak there.
@@ -196,5 +206,64 @@ export class FinanceOverviewController {
     return {
       data: await this.finance.overview(ctx.organization.id, user.id, ctx.role),
     };
+  }
+}
+
+/** Anyone with finance access reads the list; only Owners and Admins change it. */
+@ApiTags('finance')
+@Controller({ path: 'organizations/:orgSlug/finance/categories', version: '1' })
+@UseGuards(OrgMembershipGuard, FinanceAccessGuard, RolesGuard)
+export class FinanceCategoriesController {
+  constructor(private readonly categories: FinanceCategoriesService) {}
+
+  @Get()
+  async list(
+    @CurrentOrg() ctx: CurrentOrgContext,
+  ): Promise<{ data: FinanceCategoryDto[] }> {
+    return { data: await this.categories.list(ctx.organization.id) };
+  }
+
+  @Post()
+  @Roles('OWNER', 'ADMIN')
+  async create(
+    @CurrentOrg() ctx: CurrentOrgContext,
+    @Body(new ZodValidationPipe(createFinanceCategorySchema))
+    body: CreateFinanceCategoryInput,
+  ): Promise<{ data: FinanceCategoryDto[] }> {
+    await this.categories.create(ctx.organization.id, body.name);
+    return this.list(ctx);
+  }
+
+  @Post('reorder')
+  @Roles('OWNER', 'ADMIN')
+  async reorder(
+    @CurrentOrg() ctx: CurrentOrgContext,
+    @Body(new ZodValidationPipe(reorderFinanceCategoriesSchema))
+    body: ReorderFinanceCategoriesInput,
+  ): Promise<{ data: FinanceCategoryDto[] }> {
+    await this.categories.reorder(ctx.organization.id, body.ids);
+    return this.list(ctx);
+  }
+
+  @Patch(':categoryId')
+  @Roles('OWNER', 'ADMIN')
+  async update(
+    @CurrentOrg() ctx: CurrentOrgContext,
+    @Param('categoryId') categoryId: string,
+    @Body(new ZodValidationPipe(updateFinanceCategorySchema))
+    body: UpdateFinanceCategoryInput,
+  ): Promise<{ data: FinanceCategoryDto[] }> {
+    await this.categories.update(ctx.organization.id, categoryId, body);
+    return this.list(ctx);
+  }
+
+  @Delete(':categoryId')
+  @Roles('OWNER', 'ADMIN')
+  async remove(
+    @CurrentOrg() ctx: CurrentOrgContext,
+    @Param('categoryId') categoryId: string,
+  ): Promise<{ data: FinanceCategoryDto[] }> {
+    await this.categories.remove(ctx.organization.id, categoryId);
+    return this.list(ctx);
   }
 }

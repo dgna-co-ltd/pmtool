@@ -46,6 +46,7 @@ const TENANT_SCOPED_MODELS = new Set([
   'MeetingAttendee',
   'ProjectExpense',
   'RecurringExpense',
+  'FinanceCategory',
 ]);
 
 const FILTERABLE_READ_OPS = new Set([

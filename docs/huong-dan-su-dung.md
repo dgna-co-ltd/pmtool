@@ -533,7 +533,7 @@ Ghi nhận **các khoản chi thực tế** của từng dự án (đơn vị **
 - **Quyền theo tổ chức:** quyền tài chính đi theo vai trò trong tổ chức, không theo vai trò riêng ở từng dự án. Riêng **dự án riêng tư** chỉ hiện với người được cấp quyền nếu họ cũng là thành viên của dự án đó.
 - **Trong dự án:** tab **Tài chính** (cạnh **Cài đặt**).
   - Phía trên là **Tổng chi**, **Chi tháng này**, **Số khoản chi**, biểu đồ **Theo hạng mục** và **12 tháng gần đây**.
-  - **+ Ghi khoản chi** mở form gồm: ngày chi, hạng mục, nội dung, số tiền, nhà cung cấp, số chứng từ/hoá đơn, ghi chú. Hạng mục là một trong: *Nhân sự, Thiết bị, Thuê ngoài, Phần mềm/dịch vụ, Đi lại/công tác, Khác*. Ô số tiền tự thêm dấu chấm phân cách hàng nghìn, và dán *3.500.000* hay *3500000 đ* đều được. Tối đa 999 tỷ cho một khoản.
+  - **+ Ghi khoản chi** mở form gồm: ngày chi, hạng mục, nội dung, số tiền, nhà cung cấp, số chứng từ/hoá đơn, ghi chú. Hạng mục chọn từ danh sách hạng mục của tổ chức (xem **Hạng mục chi phí** bên dưới). Ô số tiền tự thêm dấu chấm phân cách hàng nghìn, và dán *3.500.000* hay *3500000 đ* đều được. Tối đa 999 tỷ cho một khoản.
   - Bảng các khoản chi xếp mới nhất trước, có nút **Sửa**/**Xoá** từng dòng. Có thể lọc theo hạng mục và tìm theo nội dung, nhà cung cấp hoặc số chứng từ (không cần gõ dấu). Khi đang lọc, bảng hiện tổng của các dòng đang lọc.
   - **Thanh toán:** mỗi khoản chi có **Trạng thái thanh toán** (*Đã thanh toán* / *Chưa thanh toán*, mặc định *Đã thanh toán*) và **Hình thức thanh toán** (*Tiền mặt, Chuyển khoản, Thẻ, Ví điện tử, Khác*, có thể bỏ trống). Trong bảng, dưới số tiền có chấm xanh *Đã TT* hoặc chấm cam *Chưa TT*; **bấm vào đó để đổi** nhanh mà không cần mở form. Hình thức thanh toán hiện ở dòng phụ dưới nội dung. Có bộ lọc theo trạng thái thanh toán, và ô **Số khoản chi** ghi thêm *N khoản chưa thanh toán · tổng tiền* khi còn khoản chưa trả.
   - **Xuất CSV** tải đúng các dòng đang hiện ra một tệp mở được bằng Excel.
@@ -546,6 +546,13 @@ Ghi nhận **các khoản chi thực tế** của từng dự án (đơn vị **
   - **Xoá** khoản định kỳ: dừng hẳn, các khoản chi đã ghi vẫn được giữ.
   - Khoản định kỳ không có số chứng từ (mỗi tháng một hoá đơn khác nhau). Nhập số chứng từ vào từng khoản đã ghi nếu cần.
   - Khoản định kỳ có thể chọn **hình thức thanh toán**; mỗi tháng được ghi vào ở trạng thái **Chưa thanh toán**, khi trả xong thì bấm *Chưa TT* trên dòng đó để chuyển thành *Đã TT*.
+- **Hạng mục chi phí:** mỗi tổ chức có danh sách hạng mục riêng, ban đầu gồm *Nhân sự, Thiết bị, Thuê ngoài, Phần mềm/dịch vụ, Đi lại/công tác, Khác*. **Chủ sở hữu** và **Quản trị viên** quản lý danh sách ở **Cài đặt tổ chức → Hạng mục chi phí**, hoặc bấm **Quản lý hạng mục** trên trang **Tài chính** của tổ chức.
+  - **Thêm hạng mục**: nhập tên rồi bấm nút. Tên không được trùng, không phân biệt hoa thường. Tối đa 50 hạng mục.
+  - **Đổi tên**: tên mới áp dụng ngay cho mọi khoản chi đã ghi.
+  - **↑ / ↓**: đổi thứ tự trong danh sách chọn và trong biểu đồ theo hạng mục.
+  - **Ẩn**: bỏ hạng mục khỏi danh sách chọn khi ghi khoản mới. Các khoản chi cũ vẫn giữ hạng mục đó, và vẫn sửa được. Bấm **Hiện lại** để dùng tiếp.
+  - **Xoá**: chỉ xoá được hạng mục **chưa có khoản chi nào** (kể cả khoản định kỳ). Hạng mục đang dùng thì hãy ẩn.
+  - Luôn phải còn ít nhất một hạng mục đang dùng. Người được cấp quyền tài chính chỉ chọn hạng mục, không sửa được danh sách.
 - **Toàn tổ chức:** mục **Tài chính** ở thanh bên. Trang này có tổng chi, chi tháng này, số khoản chưa thanh toán, theo hạng mục, theo 12 tháng, và bảng **Theo dự án** (số khoản, lần chi gần nhất, tổng, tỷ trọng). Bấm tên dự án để mở trang tài chính của dự án đó.
 - **Không lộ ra chỗ khác:** khoản chi **không** xuất hiện trong luồng hoạt động, thông báo hay lịch sử thay đổi của dự án, vì những chỗ đó mọi thành viên đều xem được. **Xuất dữ liệu tổ chức** (chỉ Chủ sở hữu/Quản trị viên) có kèm các khoản chi.
 - **Chưa có:** lặp theo tuần/quý/năm, ngân sách và so sánh với ngân sách, doanh thu/thanh toán, tổng hợp theo chương trình, đính kèm ảnh chứng từ, nhiều loại tiền tệ.

@@ -1,7 +1,8 @@
 'use client';
 
-import { useMe, useOrganizationMembers } from '@pmtool/api-client';
-import { hasFinanceAccess, type ExpenseDto } from '@pmtool/shared-types';
+import { useMemo } from 'react';
+import { useFinanceCategories, useMe, useOrganizationMembers } from '@pmtool/api-client';
+import { hasFinanceAccess, type ExpenseDto, type FinanceCategoryDto } from '@pmtool/shared-types';
 
 /** Whether the signed-in person may see finances here; undefined while still loading. Mirrors FinanceAccessGuard. */
 export function useFinanceAccess(orgSlug: string | undefined): boolean | undefined {
@@ -10,6 +11,28 @@ export function useFinanceAccess(orgSlug: string | undefined): boolean | undefin
   if (!me || !members) return undefined;
   const mine = members.find((m) => m.userId === me.id);
   return hasFinanceAccess(mine?.role, mine?.financeAccess);
+}
+
+/** Owners and Admins manage the category list; undefined while still loading. */
+export function useCanManageFinanceCategories(orgSlug: string | undefined): boolean | undefined {
+  const { data: me } = useMe();
+  const { data: members } = useOrganizationMembers(orgSlug);
+  if (!me || !members) return undefined;
+  const role = members.find((m) => m.userId === me.id)?.role;
+  return role === 'OWNER' || role === 'ADMIN';
+}
+
+/** The organization's categories in order, plus a name lookup that also covers archived ones. */
+export function useCategories(orgSlug: string | undefined): {
+  categories: FinanceCategoryDto[];
+  nameOf: (id: string) => string;
+} {
+  const { data } = useFinanceCategories(orgSlug);
+  return useMemo(() => {
+    const categories = data ?? [];
+    const names = new Map(categories.map((c) => [c.id, c.name]));
+    return { categories, nameOf: (id: string) => names.get(id) ?? '—' };
+  }, [data]);
 }
 
 const vnd = new Intl.NumberFormat('vi-VN');
@@ -50,11 +73,11 @@ const cell = (v: string | number | null) => {
 export function expensesCsv(
   rows: ExpenseDto[],
   headers: string[],
-  categoryLabel: (c: ExpenseDto['category']) => string,
+  categoryLabel: (categoryId: string) => string,
   paymentLabel: (e: ExpenseDto) => [string, string],
 ): string {
   const lines = rows.map((e) =>
-    [e.spentOn, categoryLabel(e.category), e.description, e.amount, ...paymentLabel(e), e.vendor, e.reference, e.note]
+    [e.spentOn, categoryLabel(e.categoryId), e.description, e.amount, ...paymentLabel(e), e.vendor, e.reference, e.note]
       .map(cell)
       .join(','),
   );

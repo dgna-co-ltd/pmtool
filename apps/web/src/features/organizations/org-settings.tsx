@@ -39,6 +39,7 @@ import {
 import { downloadJson } from '../../lib/download-json';
 import { formatRelativeTime } from '../../lib/relative-time';
 import { useRouter } from '../../i18n/navigation';
+import { FinanceCategoriesCard } from '../finance/finance-categories-card';
 
 const ORG_ROLES = ['OWNER', 'ADMIN', 'PM', 'MEMBER', 'VIEWER'] as const;
 const INVITE_ROLES = ['ADMIN', 'PM', 'MEMBER', 'VIEWER'] as const;
@@ -552,6 +553,7 @@ export function OrgSettings({ orgSlug }: { orgSlug: string }) {
       </div>
       <GeneralCard orgSlug={orgSlug} />
       <MembersCard orgSlug={orgSlug} />
+      <FinanceCategoriesCard orgSlug={orgSlug} />
       <JoinRequestsCard orgSlug={orgSlug} />
       <InvitesCard orgSlug={orgSlug} />
       <DataCard orgSlug={orgSlug} />

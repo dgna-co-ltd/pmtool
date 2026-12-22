@@ -10,16 +10,14 @@ import {
   useUpdateRecurringExpense,
 } from '@pmtool/api-client';
 import {
-  EXPENSE_CATEGORIES,
   PAYMENT_METHODS,
-  type ExpenseCategory,
   type ExpensePaymentStatus,
   type PaymentMethod,
   type ExpenseDto,
   type RecurringExpenseDto,
 } from '@pmtool/shared-types';
 import { Button, FormField, Input, Modal, Select } from '@pmtool/ui';
-import { formatDay, formatVnd, parseVnd } from './finance-utils';
+import { formatDay, formatVnd, parseVnd, useCategories } from './finance-utils';
 
 function todayKey(): string {
   const d = new Date();
@@ -46,14 +44,14 @@ export function ExpenseFormModal({
   rule?: RecurringExpenseDto;
 }) {
   const t = useTranslations('finance.form');
-  const tCat = useTranslations('finance.category');
+  const { categories } = useCategories(orgSlug);
   const tPay = useTranslations('finance.payment');
   const create = useCreateExpense(orgSlug, projectKey);
   const update = useUpdateExpense(orgSlug, projectKey);
   const createRule = useCreateRecurringExpense(orgSlug, projectKey);
   const updateRule = useUpdateRecurringExpense(orgSlug, projectKey);
   const [spentOn, setSpentOn] = useState('');
-  const [category, setCategory] = useState<ExpenseCategory>('OTHER');
+  const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [amountText, setAmountText] = useState('');
   const [vendor, setVendor] = useState('');
@@ -69,7 +67,7 @@ export function ExpenseFormModal({
     if (!open) return;
     const source = expense ?? rule;
     setSpentOn(expense?.spentOn ?? todayKey());
-    setCategory(source?.category ?? 'OTHER');
+    setCategoryId(source?.categoryId ?? '');
     setDescription(source?.description ?? '');
     setAmountText(source ? new Intl.NumberFormat('vi-VN').format(source.amount) : '');
     setVendor(source?.vendor ?? '');
@@ -82,6 +80,10 @@ export function ExpenseFormModal({
     setError(null);
   }, [open, expense, rule]);
 
+  // Archived categories are not offered, except the one the record already has.
+  const choices = categories.filter((c) => !c.archived || c.id === (expense ?? rule)?.categoryId);
+  // A new expense starts in "Khác" when the organization still has it, else the first category.
+  const category = categoryId || (choices.find((c) => c.name === 'Khác') ?? choices[0])?.id || '';
   const amount = parseVnd(amountText);
   const pending = create.isPending || update.isPending || createRule.isPending || updateRule.isPending;
   const creating = !expense && !rule;
@@ -89,6 +91,7 @@ export function ExpenseFormModal({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!category) return setError(t('categoryRequired'));
     if (!description.trim()) return setError(t('descriptionRequired'));
     if (!amount || amount <= 0) return setError(t('amountRequired'));
     if (amount > 999_999_999_999) return setError(t('amountTooLarge'));
@@ -103,7 +106,7 @@ export function ExpenseFormModal({
         {
           ruleId: rule.id,
           input: {
-            category,
+            categoryId: category,
             description: description.trim(),
             amount,
             vendor,
@@ -119,7 +122,7 @@ export function ExpenseFormModal({
         {
           startOn: spentOn,
           endOn: endOn || undefined,
-          category,
+          categoryId: category,
           description: description.trim(),
           amount,
           vendor: vendor || undefined,
@@ -134,7 +137,7 @@ export function ExpenseFormModal({
           expenseId: expense.id,
           input: {
             spentOn,
-            category,
+            categoryId: category,
             description: description.trim(),
             amount,
             vendor,
@@ -150,7 +153,7 @@ export function ExpenseFormModal({
       create.mutate(
         {
           spentOn,
-          category,
+          categoryId: category,
           description: description.trim(),
           amount,
           vendor: vendor || undefined,
@@ -191,14 +194,10 @@ export function ExpenseFormModal({
             </FormField>
           )}
           <FormField label={t('category')} htmlFor="expense-category">
-            <Select
-              id="expense-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-            >
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {tCat(c)}
+            <Select id="expense-category" value={category} onChange={(e) => setCategoryId(e.target.value)}>
+              {choices.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
                 </option>
               ))}
             </Select>

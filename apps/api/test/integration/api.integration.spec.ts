@@ -64,6 +64,28 @@ async function createOrg(
   return res.body.data;
 }
 
+/** The organization's default expense categories by their former fixed code (created on first read). */
+async function financeCategoryIds(
+  accessToken: string,
+  orgSlug: string,
+): Promise<Record<string, string>> {
+  const res = await request(app.getHttpServer())
+    .get(`${API_PREFIX}/organizations/${orgSlug}/finance/categories`)
+    .set('Authorization', `Bearer ${accessToken}`)
+    .expect(200);
+  const codes = [
+    'LABOR',
+    'EQUIPMENT',
+    'OUTSOURCING',
+    'SOFTWARE',
+    'TRAVEL',
+    'OTHER',
+  ];
+  return Object.fromEntries(
+    (res.body.data as { id: string }[]).map((c, i) => [codes[i], c.id]),
+  );
+}
+
 async function createProject(
   accessToken: string,
   orgSlug: string,
@@ -6341,6 +6363,7 @@ describe('Project finance', () => {
   it('only owners, admins and members granted finance access see or record expenses, and amounts stay out of the activity feed', async () => {
     const owner = await registerUser('Finance Owner');
     const org = await createOrg(owner.accessToken, 'Finance Org');
+    const cat = await financeCategoryIds(owner.accessToken, org.slug);
     const admin = await inviteAndAccept(
       owner.accessToken,
       org.slug,
@@ -6370,7 +6393,7 @@ describe('Project finance', () => {
       .set(asUser(pm))
       .send({
         spentOn: '2026-12-01',
-        category: 'OTHER',
+        categoryId: cat.OTHER,
         description: 'x',
         amount: 1,
       })
@@ -6383,7 +6406,7 @@ describe('Project finance', () => {
       .set(asUser(owner))
       .send({
         spentOn: '2026-11-15',
-        category: 'OUTSOURCING',
+        categoryId: cat.OUTSOURCING,
         description: 'Thuê đội phát triển',
         amount: 3_500_000_000,
         vendor: 'Công ty ABC',
@@ -6400,7 +6423,7 @@ describe('Project finance', () => {
       .set(asUser(admin))
       .send({
         spentOn: '2026-12-02',
-        category: 'SOFTWARE',
+        categoryId: cat.SOFTWARE,
         description: 'License',
         amount: 12_500_000,
       })
@@ -6412,7 +6435,7 @@ describe('Project finance', () => {
         .set(asUser(owner))
         .send({
           spentOn: '2026-12-02',
-          category: 'OTHER',
+          categoryId: cat.OTHER,
           description: 'bad',
           amount,
         })
@@ -6477,8 +6500,12 @@ describe('Project finance', () => {
       }),
     ]);
     expect(sum.byCategory).toEqual([
-      { category: 'OUTSOURCING', total: 3_000_000_000 },
-      { category: 'SOFTWARE', total: 12_500_000 },
+      { categoryId: cat.OUTSOURCING, name: 'Thuê ngoài', total: 3_000_000_000 },
+      {
+        categoryId: cat.SOFTWARE,
+        name: 'Phần mềm, dịch vụ',
+        total: 12_500_000,
+      },
     ]);
     expect(sum.byMonth).toHaveLength(12);
 
@@ -6515,6 +6542,7 @@ describe('Project finance', () => {
   it("keeps another organization's expenses and private projects out of reach", async () => {
     const owner = await registerUser('Finance Owner A');
     const org = await createOrg(owner.accessToken, 'Finance A');
+    const cat = await financeCategoryIds(owner.accessToken, org.slug);
     const other = await registerUser('Finance Owner B');
     const orgB = await createOrg(other.accessToken, 'Finance B');
     await createProject(owner.accessToken, org.slug, 'PUB');
@@ -6531,7 +6559,7 @@ describe('Project finance', () => {
         .set(asUser(owner))
         .send({
           spentOn: '2026-12-01',
-          category: 'LABOR',
+          categoryId: cat.LABOR,
           description: key,
           amount: 1_000_000,
         })
@@ -6598,6 +6626,7 @@ describe('Recurring monthly expenses', () => {
   it('writes the months already due at once, then each month; pausing skips, ending stops, deleting keeps what was written', async () => {
     const owner = await registerUser('Recurring Owner');
     const org = await createOrg(owner.accessToken, 'Recurring Org');
+    const cat = await financeCategoryIds(owner.accessToken, org.slug);
     const pm = await inviteAndAccept(
       owner.accessToken,
       org.slug,
@@ -6618,7 +6647,7 @@ describe('Recurring monthly expenses', () => {
       .send({
         startOn: monthStart(0),
         endOn: monthStart(-1),
-        category: 'OTHER',
+        categoryId: cat.OTHER,
         description: 'bad',
         amount: 1,
       })
@@ -6630,7 +6659,7 @@ describe('Recurring monthly expenses', () => {
       .set(asUser(owner))
       .send({
         startOn: monthStart(-2),
-        category: 'OUTSOURCING',
+        categoryId: cat.OUTSOURCING,
         description: 'Thuê văn phòng',
         amount: 10_000_000,
         vendor: 'Toà nhà A',
@@ -6705,7 +6734,7 @@ describe('Recurring monthly expenses', () => {
       .send({
         startOn: monthStart(-2),
         endOn: midMonth(-1),
-        category: 'SOFTWARE',
+        categoryId: cat.SOFTWARE,
         description: 'Giấy phép',
         amount: 1_000_000,
       })
@@ -6728,7 +6757,7 @@ describe('Recurring monthly expenses', () => {
       .set(asUser(owner))
       .send({
         startOn: midMonth(3),
-        category: 'LABOR',
+        categoryId: cat.LABOR,
         description: 'Thuê thêm người',
         amount: 20_000_000,
       })
@@ -6775,6 +6804,7 @@ describe('Expense payment status and method', () => {
   it('defaults to paid, can be flipped, totals the unpaid, and recurring months start unpaid with the rule method', async () => {
     const owner = await registerUser('Payment Owner');
     const org = await createOrg(owner.accessToken, 'Payment Org');
+    const cat = await financeCategoryIds(owner.accessToken, org.slug);
     await createProject(owner.accessToken, org.slug, 'PAY');
     const base = `${API_PREFIX}/organizations/${org.slug}/projects/PAY`;
     const today = vnDateKey();
@@ -6784,7 +6814,7 @@ describe('Expense payment status and method', () => {
       .set(asUser(owner))
       .send({
         spentOn: today,
-        category: 'SOFTWARE',
+        categoryId: cat.SOFTWARE,
         description: 'Bản quyền',
         amount: 2_000_000,
       })
@@ -6799,7 +6829,7 @@ describe('Expense payment status and method', () => {
       .set(asUser(owner))
       .send({
         spentOn: today,
-        category: 'OUTSOURCING',
+        categoryId: cat.OUTSOURCING,
         description: 'Thuê ngoài',
         amount: 5_000_000,
         paymentStatus: 'UNPAID',
@@ -6815,7 +6845,7 @@ describe('Expense payment status and method', () => {
       .set(asUser(owner))
       .send({
         spentOn: today,
-        category: 'OTHER',
+        categoryId: cat.OTHER,
         description: 'x',
         amount: 1,
         paymentMethod: 'CHEQUE',
@@ -6827,7 +6857,7 @@ describe('Expense payment status and method', () => {
       .set(asUser(owner))
       .send({
         startOn: today,
-        category: 'OTHER',
+        categoryId: cat.OTHER,
         description: 'Thuê văn phòng',
         amount: 3_000_000,
         paymentMethod: 'CASH',
@@ -6875,5 +6905,212 @@ describe('Expense payment status and method', () => {
       unpaidTotal: 3_000_000,
       unpaidCount: 1,
     });
+  });
+});
+
+describe('Finance categories', () => {
+  const http = () => request(app.getHttpServer());
+  const asUser = (u: { accessToken: string }) => ({
+    Authorization: `Bearer ${u.accessToken}`,
+  });
+
+  it("starts from the defaults; only owners and admins edit them; used ones archive instead of deleting; other organizations' are refused", async () => {
+    const owner = await registerUser('Category Owner');
+    const org = await createOrg(owner.accessToken, 'Category Org');
+    const accountant = await inviteAndAccept(
+      owner.accessToken,
+      org.slug,
+      'MEMBER',
+      'Category Accountant',
+    );
+    await createProject(owner.accessToken, org.slug, 'CAT');
+    const categories = `${API_PREFIX}/organizations/${org.slug}/finance/categories`;
+    const expenses = `${API_PREFIX}/organizations/${org.slug}/projects/CAT/expenses`;
+    type Cat = {
+      id: string;
+      name: string;
+      archived: boolean;
+      usageCount: number;
+    };
+
+    const defaults = (
+      await http().get(categories).set(asUser(owner)).expect(200)
+    ).body.data as Cat[];
+    expect(defaults.map((c) => c.name)).toEqual([
+      'Nhân sự',
+      'Thiết bị',
+      'Thuê ngoài',
+      'Phần mềm, dịch vụ',
+      'Đi lại, công tác',
+      'Khác',
+    ]);
+
+    // A member with finance access reads the list but cannot change it.
+    await http().get(categories).set(asUser(accountant)).expect(403);
+    const accountantId = await getUserId(accountant.email);
+    const membership = (
+      (
+        await http()
+          .get(`${API_PREFIX}/organizations/${org.slug}/members`)
+          .set(asUser(owner))
+          .expect(200)
+      ).body.data as { id: string; userId: string }[]
+    ).find((m) => m.userId === accountantId)!;
+    await http()
+      .patch(`${API_PREFIX}/organizations/${org.slug}/members/${membership.id}`)
+      .set(asUser(owner))
+      .send({ financeAccess: true })
+      .expect(200);
+    await http().get(categories).set(asUser(accountant)).expect(200);
+    await http()
+      .post(categories)
+      .set(asUser(accountant))
+      .send({ name: 'Marketing' })
+      .expect(403);
+
+    // Add, rename (names are unique regardless of case), reorder.
+    let list = (
+      await http()
+        .post(categories)
+        .set(asUser(owner))
+        .send({ name: '  Marketing ' })
+        .expect(201)
+    ).body.data as Cat[];
+    const marketing = list.find((c) => c.name === 'Marketing')!;
+    expect(list.at(-1)!.id).toBe(marketing.id);
+    await http()
+      .post(categories)
+      .set(asUser(owner))
+      .send({ name: 'marketing' })
+      .expect(409);
+    await http()
+      .patch(`${categories}/${marketing.id}`)
+      .set(asUser(owner))
+      .send({ name: 'Khác' })
+      .expect(409);
+    list = (
+      await http()
+        .patch(`${categories}/${marketing.id}`)
+        .set(asUser(owner))
+        .send({ name: 'Quảng cáo' })
+        .expect(200)
+    ).body.data;
+    const ids = list.map((c) => c.id);
+    list = (
+      await http()
+        .post(`${categories}/reorder`)
+        .set(asUser(owner))
+        .send({
+          ids: [marketing.id, ...ids.filter((id) => id !== marketing.id)],
+        })
+        .expect(201)
+    ).body.data;
+    expect(list[0]).toMatchObject({ id: marketing.id, name: 'Quảng cáo' });
+    await http()
+      .post(`${categories}/reorder`)
+      .set(asUser(owner))
+      .send({ ids: ids.slice(1) })
+      .expect(400);
+
+    // Used: cannot be deleted, can be archived; archived is refused for new expenses but kept on edits.
+    const expense = (
+      await http()
+        .post(expenses)
+        .set(asUser(accountant))
+        .send({
+          spentOn: '2026-12-01',
+          categoryId: marketing.id,
+          description: 'Quảng cáo Facebook',
+          amount: 5_000_000,
+        })
+        .expect(201)
+    ).body.data;
+    await http()
+      .delete(`${categories}/${marketing.id}`)
+      .set(asUser(owner))
+      .expect(409);
+    list = (
+      await http()
+        .patch(`${categories}/${marketing.id}`)
+        .set(asUser(owner))
+        .send({ archived: true })
+        .expect(200)
+    ).body.data;
+    expect(list[0]).toMatchObject({ archived: true, usageCount: 1 });
+    await http()
+      .post(expenses)
+      .set(asUser(owner))
+      .send({
+        spentOn: '2026-12-02',
+        categoryId: marketing.id,
+        description: 'x',
+        amount: 1,
+      })
+      .expect(400);
+    await http()
+      .patch(`${expenses}/${expense.id}`)
+      .set(asUser(owner))
+      .send({ categoryId: marketing.id, amount: 6_000_000 })
+      .expect(200);
+
+    const overview = (
+      await http()
+        .get(`${API_PREFIX}/organizations/${org.slug}/finance/overview`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data;
+    expect(overview.byCategory).toEqual([
+      { categoryId: marketing.id, name: 'Quảng cáo', total: 6_000_000 },
+    ]);
+
+    // Unused: deleted outright. The last active category cannot go.
+    const travel = list.find((c) => c.name === 'Đi lại, công tác')!;
+    list = (
+      await http()
+        .delete(`${categories}/${travel.id}`)
+        .set(asUser(owner))
+        .expect(200)
+    ).body.data;
+    expect(list.some((c) => c.id === travel.id)).toBe(false);
+    const active = list.filter((c) => !c.archived);
+    for (const c of active.slice(1)) {
+      await http()
+        .patch(`${categories}/${c.id}`)
+        .set(asUser(owner))
+        .send({ archived: true })
+        .expect(200);
+    }
+    await http()
+      .patch(`${categories}/${active[0]!.id}`)
+      .set(asUser(owner))
+      .send({ archived: true })
+      .expect(400);
+
+    // Another organization's category is not usable here.
+    const other = await registerUser('Category Other');
+    const otherOrg = await createOrg(other.accessToken, 'Category Other Org');
+    const foreign = await financeCategoryIds(other.accessToken, otherOrg.slug);
+    await http()
+      .post(expenses)
+      .set(asUser(owner))
+      .send({
+        spentOn: '2026-12-02',
+        categoryId: foreign.OTHER,
+        description: 'x',
+        amount: 1,
+      })
+      .expect(400);
+    await http()
+      .patch(`${categories}/${foreign.OTHER}`)
+      .set(asUser(owner))
+      .send({ name: 'Hack' })
+      .expect(404);
+
+    // Deleting the organization cascades through expenses and categories alike.
+    await http()
+      .delete(`${API_PREFIX}/organizations/${org.slug}`)
+      .set(asUser(owner))
+      .send({ password: 'Password123' })
+      .expect(204);
   });
 });

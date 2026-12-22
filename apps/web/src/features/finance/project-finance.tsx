@@ -11,13 +11,7 @@ import {
   useUpdateExpense,
   useUpdateRecurringExpense,
 } from '@pmtool/api-client';
-import {
-  EXPENSE_CATEGORIES,
-  type ExpenseCategory,
-  type ExpensePaymentStatus,
-  type ExpenseDto,
-  type RecurringExpenseDto,
-} from '@pmtool/shared-types';
+import { type ExpensePaymentStatus, type ExpenseDto, type RecurringExpenseDto } from '@pmtool/shared-types';
 import {
   Badge,
   Button,
@@ -36,7 +30,7 @@ import { fold } from '../command-palette/filter';
 import { downloadFile } from '../../lib/download-json';
 import { ExpenseFormModal } from './expense-form-modal';
 import { CategoryBreakdown, MonthlyChart, NoFinanceAccess, StatCard } from './finance-parts';
-import { expensesCsv, formatDay, formatVnd, useFinanceAccess } from './finance-utils';
+import { expensesCsv, formatDay, formatVnd, useCategories, useFinanceAccess } from './finance-utils';
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -52,14 +46,14 @@ export function ProjectFinance({ orgSlug, projectKey }: { orgSlug: string; proje
 
 function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectKey: string }) {
   const t = useTranslations('finance');
-  const tCat = useTranslations('finance.category');
+  const { categories, nameOf } = useCategories(orgSlug);
   const tPay = useTranslations('finance.payment');
   const toast = useToast();
   const { data: expenses, isLoading } = useProjectExpenses(orgSlug, projectKey);
   const { data: members } = useOrganizationMembers(orgSlug);
   const remove = useDeleteExpense(orgSlug, projectKey);
   const updateExpense = useUpdateExpense(orgSlug, projectKey);
-  const [category, setCategory] = useState<ExpenseCategory | ''>('');
+  const [category, setCategory] = useState('');
   const [payment, setPayment] = useState<ExpensePaymentStatus | ''>('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<ExpenseDto | undefined>();
@@ -76,9 +70,10 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
   const unpaid = all.filter((e) => e.paymentStatus === 'UNPAID');
   const unpaidTotal = unpaid.reduce((s, e) => s + e.amount, 0);
   const monthTotal = all.filter((e) => e.spentOn.startsWith(thisMonth)).reduce((s, e) => s + e.amount, 0);
-  const byCategory = EXPENSE_CATEGORIES.map((c) => ({
-    category: c,
-    total: all.filter((e) => e.category === c).reduce((s, e) => s + e.amount, 0),
+  const byCategory = categories.map((c) => ({
+    categoryId: c.id,
+    name: c.name,
+    total: all.filter((e) => e.categoryId === c.id).reduce((s, e) => s + e.amount, 0),
   }));
   const byMonth = useMemo(() => {
     const now = new Date();
@@ -91,7 +86,7 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
   const shown = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
     return all.filter((e) => {
-      if (category && e.category !== category) return false;
+      if (category && e.categoryId !== category) return false;
       if (payment && e.paymentStatus !== payment) return false;
       const text = fold(`${e.description} ${e.vendor ?? ''} ${e.reference ?? ''} ${e.note ?? ''}`);
       return words.every((w) => text.includes(w));
@@ -119,7 +114,7 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
         'reference',
         'note',
       ].map((h) => t(`csv.${h}`)),
-      (c) => tCat(c),
+      nameOf,
       (e) => [tPay(e.paymentStatus), e.paymentMethod ? tPay(`methods.${e.paymentMethod}`) : ''],
     );
     downloadFile(`chi-phi-${projectKey}-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8');
@@ -176,13 +171,13 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
         <Select
           aria-label={t('filterCategory')}
           value={category}
-          onChange={(e) => setCategory(e.target.value as ExpenseCategory | '')}
+          onChange={(e) => setCategory(e.target.value)}
           className="w-48"
         >
           <option value="">{t('allCategories')}</option>
-          {EXPENSE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {tCat(c)}
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
             </option>
           ))}
         </Select>
@@ -232,7 +227,7 @@ function ProjectFinanceView({ orgSlug, projectKey }: { orgSlug: string; projectK
                 <TableRow key={e.id}>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatDay(e.spentOn)}</TableCell>
                   <TableCell>
-                    <Badge variant="neutral">{tCat(e.category)}</Badge>
+                    <Badge variant="neutral">{nameOf(e.categoryId)}</Badge>
                   </TableCell>
                   <TableCell>
                     <span className="font-medium text-ink-primary">{e.description}</span>
@@ -365,7 +360,7 @@ function RecurringCard({
   onEdit: (rule: RecurringExpenseDto) => void;
 }) {
   const t = useTranslations('finance.recurring');
-  const tCat = useTranslations('finance.category');
+  const { nameOf } = useCategories(orgSlug);
   const toast = useToast();
   const update = useUpdateRecurringExpense(orgSlug, projectKey);
   const remove = useDeleteRecurringExpense(orgSlug, projectKey);
@@ -383,7 +378,7 @@ function RecurringCard({
             <div className="min-w-0 flex-1">
               <span className="font-medium text-ink-primary">{r.description}</span>
               <Badge variant="neutral" className="ml-2">
-                {tCat(r.category)}
+                {nameOf(r.categoryId)}
               </Badge>
               <Badge variant={variant[r.status]} className="ml-1">
                 {t(`status.${r.status}`)}

@@ -157,3 +157,62 @@ test('a monthly recurring expense records the months already due, can be paused,
   await expect(page.getByRole('listitem', { name: 'Thuê văn phòng' })).toHaveCount(0);
   await expect(table.getByRole('row').filter({ hasText: 'Thuê văn phòng' })).toHaveCount(3);
 });
+
+test('owners manage their own expense categories: add, rename, reorder, hide a used one, delete an unused one', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await registerUser(page, makeUser('cat'));
+  const org = makeOrg('cat');
+  await createOrganization(page, org);
+  const project = makeProject('CAT');
+  await page.goto(`/vi/${org.slug}/projects`);
+  await createProject(page, project);
+
+  // The finance overview links to the category list in the organization settings.
+  await page.goto(`/vi/${org.slug}/finance`);
+  await page.getByRole('link', { name: 'Quản lý hạng mục' }).click();
+  const card = page.locator('#finance-categories');
+  await expect(card.getByRole('heading', { name: 'Hạng mục chi phí' })).toBeVisible();
+  await expect(card.getByRole('listitem')).toHaveCount(6);
+
+  await card.getByLabel('Tên hạng mục').fill('Marketing');
+  await card.getByRole('button', { name: 'Thêm hạng mục' }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(7);
+  await card.getByRole('button', { name: 'Đổi tên: Marketing' }).click();
+  await card.getByRole('listitem').last().getByLabel('Tên hạng mục').fill('Quảng cáo');
+  await card.getByRole('button', { name: 'Lưu' }).click();
+  await card.getByRole('button', { name: 'Lên trên: Quảng cáo' }).click();
+  await expect(card.getByRole('listitem').nth(5)).toHaveAccessibleName('Quảng cáo');
+
+  // Record an expense under it.
+  await page.goto(`/vi/${org.slug}/projects/${project.key}/finance`);
+  await page.getByRole('button', { name: '+ Ghi khoản chi' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Hạng mục')).toHaveValue(/.+/);
+  await dialog.getByLabel('Hạng mục').selectOption({ label: 'Quảng cáo' });
+  await dialog.getByLabel('Nội dung').fill('Quảng cáo Facebook');
+  await dialog.getByLabel('Số tiền (VND)').fill('5000000');
+  await dialog.getByRole('button', { name: 'Ghi khoản chi' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('table')).toContainText('Quảng cáo Facebook');
+
+  // A used category cannot be deleted, only hidden; hidden ones leave the picker but stay on old expenses.
+  await page.goto(`/vi/${org.slug}/settings`);
+  const used = card.getByRole('listitem', { name: 'Quảng cáo' });
+  await expect(used).toContainText('1 khoản chi');
+  await expect(card.getByRole('button', { name: 'Xoá: Quảng cáo' })).toBeDisabled();
+  await card.getByRole('button', { name: 'Ẩn: Quảng cáo' }).click();
+  await expect(used).toContainText('Đã ẩn');
+  page.once('dialog', (d) => d.accept());
+  await card.getByRole('button', { name: 'Xoá: Đi lại, công tác' }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(6);
+
+  await page.goto(`/vi/${org.slug}/projects/${project.key}/finance`);
+  await expect(page.getByRole('table')).toContainText('Quảng cáo');
+  await page.getByRole('button', { name: '+ Ghi khoản chi' }).click();
+  await expect(dialog.getByLabel('Hạng mục').locator('option', { hasText: 'Quảng cáo' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Huỷ' }).click();
+  await page.getByRole('button', { name: 'Sửa: Quảng cáo Facebook' }).click();
+  await expect(dialog.getByLabel('Hạng mục').locator('option:checked')).toHaveText('Quảng cáo');
+});

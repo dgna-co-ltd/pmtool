@@ -10,7 +10,6 @@ import {
   CreateExpenseInput,
   CreateRecurringExpenseInput,
   UpdateRecurringExpenseInput,
-  EXPENSE_CATEGORIES,
   FinanceOverviewDto,
   UpdateExpenseInput,
 } from '@pmtool/shared-types';
@@ -19,6 +18,7 @@ import { hiddenProjectIds } from '../../common/project-visibility';
 import { vnDateKey } from '../gamification/streak-date.util';
 import { dateKey, recurringStatus } from './finance.mapper';
 import { dueOccurrences, firstOnOrAfter } from './recurrence';
+import { FinanceCategoriesService } from './finance-categories.service';
 
 const day = (key: string) => new Date(`${key}T00:00:00.000Z`);
 /** Optional text: undefined leaves it, null or blank clears it. */
@@ -38,7 +38,10 @@ export function lastTwelveMonths(todayKey: string): string[] {
 export class FinanceService {
   private readonly logger = new Logger(FinanceService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly categories: FinanceCategoriesService,
+  ) {}
 
   async list(
     organizationId: string,
@@ -51,18 +54,19 @@ export class FinanceService {
     });
   }
 
-  create(
+  async create(
     organizationId: string,
     projectId: string,
     userId: string,
     input: CreateExpenseInput,
   ): Promise<ProjectExpense> {
+    await this.categories.assertUsable(organizationId, input.categoryId);
     return this.prisma.db.projectExpense.create({
       data: {
         organizationId,
         projectId,
         spentOn: day(input.spentOn),
-        category: input.category,
+        categoryId: input.categoryId,
         description: input.description,
         amount: BigInt(input.amount),
         vendor: text(input.vendor),
@@ -81,12 +85,23 @@ export class FinanceService {
     expenseId: string,
     input: UpdateExpenseInput,
   ): Promise<ProjectExpense> {
-    await this.findOrThrow(organizationId, projectId, expenseId);
+    const existing = await this.findOrThrow(
+      organizationId,
+      projectId,
+      expenseId,
+    );
+    if (input.categoryId) {
+      await this.categories.assertUsable(
+        organizationId,
+        input.categoryId,
+        existing.categoryId,
+      );
+    }
     return this.prisma.db.projectExpense.update({
       where: { id: expenseId },
       data: {
         spentOn: input.spentOn ? day(input.spentOn) : undefined,
-        category: input.category,
+        categoryId: input.categoryId,
         description: input.description,
         amount: input.amount !== undefined ? BigInt(input.amount) : undefined,
         vendor: text(input.vendor),
@@ -135,7 +150,7 @@ export class FinanceService {
         _max: { spentOn: true },
       }),
       this.prisma.db.projectExpense.groupBy({
-        by: ['category'],
+        by: ['categoryId'],
         where,
         _sum: { amount: true },
       }),
@@ -168,8 +183,13 @@ export class FinanceService {
       }
     }
     const categoryTotals = new Map(
-      perCategory.map((c) => [c.category, Number(c._sum.amount ?? 0)]),
+      perCategory.map((c) => [c.categoryId, Number(c._sum.amount ?? 0)]),
     );
+    const categories = await this.prisma.db.financeCategory.findMany({
+      where: { organizationId },
+      orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, name: true },
+    });
 
     const rows = perProject
       .flatMap((p) => {
@@ -197,10 +217,13 @@ export class FinanceService {
         .reduce((s, r) => s + Number(r.amount), 0),
       unpaidTotal: Number(unpaid._sum.amount ?? 0),
       unpaidCount: unpaid._count._all,
-      byCategory: EXPENSE_CATEGORIES.map((category) => ({
-        category,
-        total: categoryTotals.get(category) ?? 0,
-      })).filter((c) => c.total > 0),
+      byCategory: categories
+        .map((c) => ({
+          categoryId: c.id,
+          name: c.name,
+          total: categoryTotals.get(c.id) ?? 0,
+        }))
+        .filter((c) => c.total > 0),
       byMonth: months.map((month) => ({
         month,
         total: monthTotals.get(month)!,
@@ -249,11 +272,12 @@ export class FinanceService {
     input: CreateRecurringExpenseInput,
     now: Date = new Date(),
   ): Promise<RecurringExpense> {
+    await this.categories.assertUsable(organizationId, input.categoryId);
     const rule = await this.prisma.db.recurringExpense.create({
       data: {
         organizationId,
         projectId,
-        category: input.category,
+        categoryId: input.categoryId,
         description: input.description,
         amount: BigInt(input.amount),
         vendor: text(input.vendor),
@@ -281,6 +305,13 @@ export class FinanceService {
       projectId,
       ruleId,
     );
+    if (input.categoryId) {
+      await this.categories.assertUsable(
+        organizationId,
+        input.categoryId,
+        existing.categoryId,
+      );
+    }
     const today = vnDateKey(now);
     let nextOn: Date | undefined;
     // Resuming skips the paused months instead of writing them all at once.
@@ -301,7 +332,7 @@ export class FinanceService {
     const rule = await this.prisma.db.recurringExpense.update({
       where: { id: ruleId },
       data: {
-        category: input.category,
+        categoryId: input.categoryId,
         description: input.description,
         amount: input.amount !== undefined ? BigInt(input.amount) : undefined,
         vendor: text(input.vendor),
@@ -373,7 +404,7 @@ export class FinanceService {
         projectId: rule.projectId,
         recurringExpenseId: rule.id,
         spentOn: day(d),
-        category: rule.category,
+        categoryId: rule.categoryId,
         description: rule.description,
         amount: rule.amount,
         vendor: rule.vendor,

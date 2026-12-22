@@ -1,12 +1,8 @@
 import { z } from 'zod';
-import {
-  EXPENSE_CATEGORIES,
-  EXPENSE_PAYMENT_STATUSES,
-  PAYMENT_METHODS,
-  PROJECT_STATUSES,
-} from '../common/enums';
+import { EXPENSE_PAYMENT_STATUSES, PAYMENT_METHODS, PROJECT_STATUSES } from '../common/enums';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có dạng YYYY-MM-DD');
+const categoryId = z.string().min(1, 'Vui lòng chọn hạng mục');
 /** Whole dong. Capped well below Number.MAX_SAFE_INTEGER so totals stay exact in JSON. */
 const amount = z
   .number()
@@ -16,7 +12,7 @@ const amount = z
 
 export const createExpenseSchema = z.object({
   spentOn: isoDate,
-  category: z.enum(EXPENSE_CATEGORIES),
+  categoryId,
   description: z.string().trim().min(1).max(300),
   amount,
   vendor: z.string().trim().max(200).optional(),
@@ -30,7 +26,7 @@ export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 
 export const updateExpenseSchema = z.object({
   spentOn: isoDate.optional(),
-  category: z.enum(EXPENSE_CATEGORIES).optional(),
+  categoryId: categoryId.optional(),
   description: z.string().trim().min(1).max(300).optional(),
   amount: amount.optional(),
   vendor: z.string().trim().max(200).nullable().optional(),
@@ -45,7 +41,7 @@ export const expenseSchema = z.object({
   id: z.string(),
   projectId: z.string(),
   spentOn: isoDate,
-  category: z.enum(EXPENSE_CATEGORIES),
+  categoryId,
   description: z.string(),
   amount: z.number(),
   vendor: z.string().nullable(),
@@ -70,7 +66,8 @@ export const financeOverviewSchema = z.object({
   /** Expenses still marked unpaid. */
   unpaidTotal: z.number(),
   unpaidCount: z.number(),
-  byCategory: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), total: z.number() })),
+  /** Categories with spending, in the organization's category order. */
+  byCategory: z.array(z.object({ categoryId: z.string(), name: z.string(), total: z.number() })),
   /** Last 12 calendar months including the current one, oldest first; months without spending are 0. */
   byMonth: z.array(z.object({ month: z.string(), total: z.number() })),
   projects: z.array(
@@ -96,7 +93,7 @@ export const createRecurringExpenseSchema = z
   .object({
     startOn: isoDate,
     endOn: isoDate.optional(),
-    category: z.enum(EXPENSE_CATEGORIES),
+    categoryId,
     description: z.string().trim().min(1).max(300),
     amount,
     vendor: z.string().trim().max(200).optional(),
@@ -112,7 +109,7 @@ export type CreateRecurringExpenseInput = z.infer<typeof createRecurringExpenseS
 
 /** Changes apply to months not yet written; expenses already recorded stay as they are. */
 export const updateRecurringExpenseSchema = z.object({
-  category: z.enum(EXPENSE_CATEGORIES).optional(),
+  categoryId: categoryId.optional(),
   description: z.string().trim().min(1).max(300).optional(),
   amount: amount.optional(),
   vendor: z.string().trim().max(200).nullable().optional(),
@@ -129,7 +126,7 @@ export const RECURRING_EXPENSE_STATUSES = ['ACTIVE', 'PAUSED', 'ENDED'] as const
 export const recurringExpenseSchema = z.object({
   id: z.string(),
   projectId: z.string(),
-  category: z.enum(EXPENSE_CATEGORIES),
+  categoryId,
   description: z.string(),
   amount: z.number(),
   vendor: z.string().nullable(),
@@ -147,3 +144,36 @@ export const recurringExpenseSchema = z.object({
   createdAt: z.string(),
 });
 export type RecurringExpenseDto = z.infer<typeof recurringExpenseSchema>;
+
+// ---- Expense categories (each organization's own list) ----
+
+const categoryName = z.string().trim().min(1, 'Vui lòng nhập tên hạng mục').max(60);
+
+export const MAX_FINANCE_CATEGORIES = 50;
+
+export const createFinanceCategorySchema = z.object({ name: categoryName });
+export type CreateFinanceCategoryInput = z.infer<typeof createFinanceCategorySchema>;
+
+/** Archiving hides a category from the pickers; expenses already in it keep it. */
+export const updateFinanceCategorySchema = z
+  .object({ name: categoryName.optional(), archived: z.boolean().optional() })
+  .refine((v) => v.name !== undefined || v.archived !== undefined, {
+    message: 'Không có gì để cập nhật',
+  });
+export type UpdateFinanceCategoryInput = z.infer<typeof updateFinanceCategorySchema>;
+
+/** Every category id of the organization, in the new order. */
+export const reorderFinanceCategoriesSchema = z.object({
+  ids: z.array(z.string()).min(1).max(MAX_FINANCE_CATEGORIES),
+});
+export type ReorderFinanceCategoriesInput = z.infer<typeof reorderFinanceCategoriesSchema>;
+
+export const financeCategorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  position: z.number(),
+  archived: z.boolean(),
+  /** Expenses and recurring expenses filed under it; only an unused category can be deleted. */
+  usageCount: z.number(),
+});
+export type FinanceCategoryDto = z.infer<typeof financeCategorySchema>;

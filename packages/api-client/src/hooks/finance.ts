@@ -3,6 +3,7 @@ import type {
   CreateExpenseInput,
   CreateRecurringExpenseInput,
   ExpenseDto,
+  FinanceCategoryDto,
   FinanceOverviewDto,
   RecurringExpenseDto,
   UpdateExpenseInput,
@@ -111,4 +112,43 @@ export function useDeleteRecurringExpense(orgSlug: string | undefined, projectKe
       apiRequest<void>(`${recurringUrl(orgSlug!, projectKey!)}/${ruleId}`, { method: 'DELETE' }),
     onSuccess: invalidate,
   });
+}
+
+function categoriesUrl(orgSlug: string) {
+  return `/api/v1/organizations/${orgSlug}/finance/categories`;
+}
+
+/** The organization's expense categories in order, archived ones included (the defaults are made on first read). */
+export function useFinanceCategories(orgSlug: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: [...financeKeys.all(orgSlug ?? ''), 'categories'] as const,
+    queryFn: () => apiRequest<FinanceCategoryDto[]>(categoriesUrl(orgSlug!)),
+    enabled: enabled && Boolean(orgSlug),
+  });
+}
+
+/** Owner/Admin only. Every change returns the full list; names also show on the overview, so all finance refreshes. */
+export function useManageFinanceCategories(orgSlug: string | undefined) {
+  const invalidate = useInvalidateFinance(orgSlug);
+  const create = useMutation({
+    mutationFn: (name: string) =>
+      apiRequest<FinanceCategoryDto[]>(categoriesUrl(orgSlug!), { method: 'POST', body: { name } }),
+    onSuccess: invalidate,
+  });
+  const update = useMutation({
+    mutationFn: ({ id, ...input }: { id: string; name?: string; archived?: boolean }) =>
+      apiRequest<FinanceCategoryDto[]>(`${categoriesUrl(orgSlug!)}/${id}`, { method: 'PATCH', body: input }),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest<FinanceCategoryDto[]>(`${categoriesUrl(orgSlug!)}/${id}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
+  });
+  const reorder = useMutation({
+    mutationFn: (ids: string[]) =>
+      apiRequest<FinanceCategoryDto[]>(`${categoriesUrl(orgSlug!)}/reorder`, { method: 'POST', body: { ids } }),
+    onSuccess: invalidate,
+  });
+  return { create, update, remove, reorder };
 }

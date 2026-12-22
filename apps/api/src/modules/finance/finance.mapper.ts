@@ -11,7 +11,7 @@ export function toExpenseDto(e: ProjectExpense): ExpenseDto {
     id: e.id,
     projectId: e.projectId,
     spentOn: dateKey(e.spentOn),
-    category: e.category,
+    categoryId: e.categoryId,
     description: e.description,
     amount: Number(e.amount),
     vendor: e.vendor,
@@ -40,7 +40,7 @@ export function toRecurringExpenseDto(
   return {
     id: r.id,
     projectId: r.projectId,
-    category: r.category,
+    categoryId: r.categoryId,
     description: r.description,
     amount: Number(r.amount),
     vendor: r.vendor,
